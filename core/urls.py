@@ -111,6 +111,7 @@ urlpatterns = [
     path("tutup-buku/<int:tahun>/tutup/", vt.tutup_buku_tutup, name="tutup_buku_tutup"),
     path("tutup-buku/<int:tahun>/buka/", vt.tutup_buku_buka, name="tutup_buku_buka"),
     path("tutup-buku/<int:tahun>/pdf/", vt.tutup_buku_pdf, name="tutup_buku_pdf"),
+    path("tutup-buku/<int:tahun>/xlsx/", vt.tutup_buku_xlsx, name="tutup_buku_xlsx"),
     path("panduan/", vk.panduan, name="panduan"),
     path("notifikasi/", vk.notifikasi_list, name="notifikasi_list"),
     path("notifikasi/baca-semua/", vk.notifikasi_baca_semua, name="notifikasi_baca_semua"),

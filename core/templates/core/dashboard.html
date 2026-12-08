@@ -67,6 +67,15 @@
 </div>
 
 <div class="row g-3 mb-4">
+  <div class="col-lg-6 col-12">
+    <div class="card h-100">
+      <div class="card-header fw-semibold">Komposisi pengeluaran per kategori</div>
+      <div class="card-body"><div style="position:relative;height:300px"><canvas id="grafikKategori" role="img" aria-label="Grafik komposisi pengeluaran per kategori"></canvas></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
   <div class="col-lg-7">
     <div class="card h-100">
       <div class="card-header fw-semibold">Menunggu tindakan Anda</div>
@@ -134,6 +143,7 @@
 {% endblock %}
 {% block skrip %}
 {{ arus|json_script:"data-arus" }}
+{{ kategori|json_script:"data-kategori" }}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
 (function () {
@@ -149,6 +159,15 @@
       plugins: { tooltip: { callbacks: { label: function (c) { return c.dataset.label + ": " + rp(c.parsed.y); } } } },
       scales: { y: { beginAtZero: true, ticks: { callback: function (v) { return Number(v).toLocaleString("id-ID"); } } } } }
   });
+  var k = JSON.parse(document.getElementById("data-kategori").textContent);
+  if (k.label.length) {
+    new Chart(document.getElementById("grafikKategori"), {
+      type: "doughnut",
+      data: { labels: k.label, datasets: [{ data: k.nilai,
+        backgroundColor: ["#14532d","#16a34a","#22c55e","#4ade80","#86efac","#dcfce7","#fecaca"] }] },
+      options: { maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }
+    });
+  }
 })();
 </script>
 {% endblock %}

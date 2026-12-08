@@ -438,3 +438,136 @@ def ke_pdf_kwitansi(k, kop=None, pembuat="", waktu=None):
         isi += [Spacer(1, 3), p(k["catatan"], kecil)]
     doc.build(isi)
     return buf.getvalue()
+
+
+# ----------------------------------------------------------------- Excel dokumen
+
+def _format_excel(nilai, tipe):
+    if nilai is None or nilai == "":
+        return "" if tipe == "tgl" else "—"
+    if tipe == "tgl":
+        if isinstance(nilai, (date, datetime)):
+            return nilai.strftime("%d-%m-%Y")
+        return str(nilai)
+    if tipe == "rp":
+        return rupiah(nilai)
+    if tipe == "persen":
+        return f"{nilai}%"
+    if tipe == "angka":
+        return f"{int(nilai):,}".replace(",", ".")
+    return str(nilai)
+
+
+def ke_excel_dokumen(dok, kop=None, pembuat="", waktu=None):
+    """Berkas Excel dari struktur dokumen bertahap (bagian kv/teks/tabel + ttd)."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Font, PatternFill
+
+    kop = kop or KOP_BAWAAN
+    waktu = waktu or datetime.now()
+    wb = Workbook()
+    ws = wb.active
+    ws.title = dok["judul"][:31].replace("/", "-")
+
+    hijau = PatternFill("solid", fgColor="14532D")
+    putih = Font(bold=True, color="FFFFFF")
+    tebal = Font(bold=True)
+    tengah = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    kiri = Alignment(horizontal="left", vertical="top", wrap_text=True)
+    kanan = Alignment(horizontal="right", vertical="top", wrap_text=True)
+
+    baris_ke = 1
+
+    def tulis(teks, tebal_font=False, ukuran=11, align="center"):
+        nonlocal baris_ke
+        c = ws.cell(row=baris_ke, column=1, value=teks)
+        c.font = Font(bold=tebal_font, size=ukuran)
+        c.alignment = Alignment(horizontal=align, vertical="center")
+        baris_ke += 1
+
+    tulis(kop["baris"][0], True, 14)
+    for b in kop["baris"][1:]:
+        tulis(b, False, 10)
+    baris_ke += 1
+    tulis(dok["judul"].upper(), True, 12)
+    if dok.get("subjudul"):
+        tulis(dok["subjudul"], False, 10)
+    if dok.get("peringatan"):
+        tulis(dok["peringatan"], False, 10, align="left")
+    baris_ke += 1
+
+    for bagian in dok.get("bagian", []):
+        tulis(bagian["judul"], True, 11, align="left")
+        jenis = bagian.get("jenis", "tabel")
+        if jenis == "teks":
+            tulis(bagian.get("isi", ""), False, 10, align="left")
+            baris_ke += 1
+            continue
+        if jenis == "kv":
+            for label, nilai in bagian.get("baris", []):
+                c = ws.cell(row=baris_ke, column=1, value=label)
+                c.font = tebal
+                c.alignment = kiri
+                c2 = ws.cell(row=baris_ke, column=2, value=str(nilai))
+                c2.alignment = kiri
+                baris_ke += 1
+            baris_ke += 1
+            continue
+        # tabel
+        kolom = bagian.get("kolom", [])
+        for j, (nama, tipe) in enumerate(kolom, 1):
+            c = ws.cell(row=baris_ke, column=j, value=nama)
+            c.font = putih
+            c.fill = hijau
+            c.alignment = tengah
+        baris_ke += 1
+        for r in bagian.get("baris", []):
+            for j, (v, (_, tipe)) in enumerate(zip(r, kolom), 1):
+                c = ws.cell(row=baris_ke, column=j, value=_format_excel(v, tipe))
+                c.alignment = kanan if tipe in RATA_KANAN else kiri
+            baris_ke += 1
+        if bagian.get("total"):
+            for j, (v, (_, tipe)) in enumerate(zip(bagian["total"], kolom), 1):
+                c = ws.cell(row=baris_ke, column=j, value=_format_excel(v, tipe))
+                c.font = tebal
+                c.alignment = kanan if tipe in RATA_KANAN else kiri
+            baris_ke += 1
+        baris_ke += 1
+
+    # Tanda tangan
+    tulis(dok.get("judul_ttd", "Pengesahan"), True, 11, align="left")
+    ttd = dok.get("ttd", [])
+    if ttd:
+        for j, x in enumerate(ttd, 1):
+            c = ws.cell(row=baris_ke, column=j, value=x["peran"])
+            c.font = tebal
+            c.alignment = tengah
+        baris_ke += 1
+        for j, x in enumerate(ttd, 1):
+            c = ws.cell(row=baris_ke, column=j,
+                        value=f"Tanggal: {x['tanggal'].strftime('%d-%m-%Y')}" if x.get("tanggal") else "")
+            c.alignment = tengah
+        baris_ke += 1
+        baris_ke += 1  # spasi untuk ttd tangan
+        for j, x in enumerate(ttd, 1):
+            c = ws.cell(row=baris_ke, column=j, value=f"({x.get('nama') or ''})")
+            c.alignment = tengah
+        baris_ke += 2
+
+    catat = f"Dicetak oleh {pembuat or '-'} pada {waktu.strftime('%d-%m-%Y %H:%M')}"
+    tulis(catat, False, 9, align="left")
+
+    for col in ws.columns:
+        max_len = 0
+        col_letter = col[0].column_letter
+        for cell in col:
+            try:
+                if cell.value:
+                    max_len = max(max_len, len(str(cell.value)))
+            except Exception:
+                pass
+        ws.column_dimensions[col_letter].width = min(max(max_len + 2, 8), 60)
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()

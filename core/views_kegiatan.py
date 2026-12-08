@@ -17,7 +17,7 @@ from .audit import catat, snapshot
 from .forms_kegiatan import (
     AnggotaPanitiaForm, CatatanRABForm, KegiatanForm, RABItemFormSet,
 )
-from .keuangan import arus_bulanan, kontrol_semua
+from .keuangan import arus_bulanan, kontrol_semua, pengeluaran_per_kategori
 from .rab_tools import lampiran_rab, rab_sumber_salinan
 from .views_arsip import UnggahForm
 from .models import (
@@ -84,6 +84,7 @@ def dashboard(request):
         "tugas": tugas_pengguna(user),
         "kontrol": kontrol_semua(keg.filter(status=Kegiatan.Status.AKTIF).select_related("ketua"))[:8],
         "arus": arus_bulanan(keg),
+        "kategori": pengeluaran_per_kategori(keg),
         "tampil_master": "kelola_master" in izin,
     }
     if "kelola_master" in izin:

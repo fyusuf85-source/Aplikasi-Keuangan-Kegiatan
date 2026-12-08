@@ -10,6 +10,7 @@
     {% else %}<span class="badge text-bg-secondary fs-6">Buku masih terbuka</span>{% endif %}
   </div>
   <a class="btn btn-outline-danger" href="{% url 'tutup_buku_pdf' tahun %}">Unduh Rekap PDF</a>
+  <a class="btn btn-outline-success" href="{% url 'tutup_buku_xlsx' tahun %}">Unduh Rekap Excel</a>
 </div>
 
 {% if ditutup %}

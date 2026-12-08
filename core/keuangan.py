@@ -294,6 +294,25 @@ def arus_bulanan(kegiatan_qs, jumlah_bulan=6):
             "pengeluaran": [keluar.get(b, 0) for b in bulan]}
 
 
+def pengeluaran_per_kategori(kegiatan_qs, batas=6):
+    """Komposisi pengeluaran terverifikasi per kategori belanja (untuk grafik donat).
+
+    Kategori di luar `batas` teratas digabung menjadi "Lainnya"."""
+    baris = (Pengeluaran.objects
+             .filter(kegiatan__in=kegiatan_qs, status=Pengeluaran.Status.TERVERIFIKASI)
+             .values("kategori__nama")
+             .annotate(s=Sum("nominal"))
+             .order_by("-s"))
+    label, nilai = [], []
+    for b in baris:
+        label.append(b["kategori__nama"] or "Tanpa kategori")
+        nilai.append(b["s"] or 0)
+    if len(label) > batas:
+        label = label[:batas] + ["Lainnya"]
+        nilai = nilai[:batas] + [sum(nilai[batas:])]
+    return {"label": label, "nilai": nilai}
+
+
 def hitung_dipakai(kegiatan, tambahan=None):
     """Dana cair yang sudah terpakai: belanja langsung + uang muka yang masih/telah diserahkan.
 

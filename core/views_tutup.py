@@ -6,7 +6,7 @@ from django.views.decorators.http import require_POST
 
 from .alur import AlurError
 from .audit import catat
-from .ekspor import ke_pdf_dokumen
+from .ekspor import ke_pdf_dokumen, ke_excel_dokumen
 from .laporan import ambil_kop
 from .models import Kegiatan, TutupBuku
 from .permissions import izin_request, izin_required
@@ -83,4 +83,20 @@ def tutup_buku_pdf(request, tahun):
     catat(request, "unduh_rekap_tahunan", "TutupBuku", tahun, None, None, keterangan=f"Rekap {tahun}")
     resp = HttpResponse(isi, content_type="application/pdf")
     resp["Content-Disposition"] = f'attachment; filename="Rekap-Keuangan-{tahun}.pdf"'
+    return resp
+
+
+@izin_required(*IZIN_LIHAT)
+def tutup_buku_xlsx(request, tahun):
+    _tahun_valid(tahun)
+    waktu = timezone.localtime().replace(tzinfo=None)
+    dok = dokumen_rekap(tahun)
+    isi = ke_excel_dokumen(dok, ambil_kop(), request.user.nama_tampil, waktu)
+    catat(request, "unduh_rekap_tahunan_xlsx", "TutupBuku", tahun, None, None,
+          keterangan=f"Rekap {tahun} (XLSX)")
+    resp = HttpResponse(
+        isi,
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    resp["Content-Disposition"] = f'attachment; filename="Rekap-Keuangan-{tahun}.xlsx"'
     return resp

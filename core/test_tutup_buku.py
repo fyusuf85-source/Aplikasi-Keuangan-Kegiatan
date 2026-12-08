@@ -108,6 +108,13 @@ class TutupBukuTest(Dasar):
             r = self.client.get(reverse("tutup_buku_pdf", args=[2026]))
             self.assertEqual(r.status_code, 200)
             self.assertTrue(r.content.startswith(b"%PDF"))
+            x = self.client.get(reverse("tutup_buku_xlsx", args=[2026]))
+            self.assertEqual(x.status_code, 200)
+            self.assertEqual(
+                x["Content-Type"],
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+            self.assertTrue(x.content.startswith(b"PK"))
+            self.assertIn("attachment", x["Content-Disposition"])
         self.masuk(self.panitia)
         self.assertEqual(self.client.get(reverse("tutup_buku_list")).status_code, 403)
         self.masuk(self.pimpinan)
