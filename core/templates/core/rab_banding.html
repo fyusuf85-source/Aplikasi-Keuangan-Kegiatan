@@ -1,0 +1,44 @@
+{% extends "core/base.html" %}
+{% load tampilan %}
+{% block judul %}Perbandingan RAB{% endblock %}
+{% block isi %}
+<a class="small text-decoration-none" href="{% url 'rab_detail' baru.pk %}">← RAB versi {{ baru.versi }}</a>
+<h1 class="h4 mb-1 mt-1">Perbandingan RAB</h1>
+<p class="text-muted">{{ k.kode }} · {{ k.nama }}: <strong>versi {{ lama.versi }}</strong> ({{ lama.get_status_display }}) → <strong>versi {{ baru.versi }}</strong> ({{ baru.get_status_display }})</p>
+
+<form method="get" class="row g-2 mb-3" style="max-width:520px">
+  <div class="col-8"><select class="form-select" name="dengan">
+    {% for r in pilihan %}<option value="{{ r.pk }}" {% if r.pk == lama.pk %}selected{% endif %}>Bandingkan dengan versi {{ r.versi }} ({{ r.get_status_display }})</option>{% endfor %}
+  </select></div>
+  <div class="col-4"><button class="btn btn-outline-success w-100" type="submit">Terapkan</button></div>
+</form>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="card"><div class="card-body py-2"><div class="text-muted small">Total versi {{ lama.versi }}</div><div class="fs-5">{{ hasil.total_lama|rupiah }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card"><div class="card-body py-2"><div class="text-muted small">Total versi {{ baru.versi }}</div><div class="fs-5">{{ hasil.total_baru|rupiah }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card"><div class="card-body py-2"><div class="text-muted small">Selisih</div><div class="fs-5 {% if hasil.selisih > 0 %}text-danger{% elif hasil.selisih < 0 %}text-success{% endif %}">{% if hasil.selisih > 0 %}+{% endif %}{{ hasil.selisih|rupiah }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card"><div class="card-body py-2 small">Berubah {{ hasil.ringkas.berubah }} · Baru {{ hasil.ringkas.baru }} · Dihapus {{ hasil.ringkas.dihapus }} · Tetap {{ hasil.ringkas.tetap }}</div></div></div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead class="table-light"><tr><th>Status</th><th>Kategori</th><th>Uraian</th><th class="text-end">Lama (vol × harga)</th><th class="text-end">Baru (vol × harga)</th><th class="text-end">Jumlah lama</th><th class="text-end">Jumlah baru</th><th class="text-end">Selisih</th></tr></thead>
+      <tbody>
+      {% for r in hasil.baris %}
+        <tr class="{% if r.status == 'baru' %}table-success{% elif r.status == 'dihapus' %}table-danger{% elif r.status == 'berubah' %}table-warning{% endif %}">
+          <td><span class="badge text-bg-{% if r.status == 'baru' %}success{% elif r.status == 'dihapus' %}danger{% elif r.status == 'berubah' %}warning{% else %}secondary{% endif %}">{{ r.status|capfirst }}</span></td>
+          <td>{{ r.kategori }}</td><td>{{ r.uraian }}</td>
+          <td class="text-end small">{% if r.lama %}{{ r.lama.volume|floatformat:"-2" }} {{ r.lama.satuan }} × {{ r.lama.harga|rupiah }}{% else %}—{% endif %}</td>
+          <td class="text-end small">{% if r.baru %}{{ r.baru.volume|floatformat:"-2" }} {{ r.baru.satuan }} × {{ r.baru.harga|rupiah }}{% else %}—{% endif %}</td>
+          <td class="text-end">{% if r.lama %}{{ r.lama.jumlah|rupiah }}{% endif %}</td>
+          <td class="text-end">{% if r.baru %}{{ r.baru.jumlah|rupiah }}{% endif %}</td>
+          <td class="text-end {% if r.selisih > 0 %}text-danger{% elif r.selisih < 0 %}text-success{% endif %}">{% if r.selisih %}{% if r.selisih > 0 %}+{% endif %}{{ r.selisih|rupiah }}{% endif %}</td>
+        </tr>
+      {% empty %}<tr><td colspan="8" class="text-center text-muted py-3">Tidak ada rincian.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="small text-muted mt-2">Item dicocokkan berdasarkan kategori dan uraian. Merah = anggaran naik, hijau = turun.</p>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "core/base.html" %}
+{% load tampilan %}
+{% block judul %}Tutup Buku {{ tahun }}{% endblock %}
+{% block isi %}
+<a class="small text-decoration-none" href="{% url 'tutup_buku_list' %}">← Semua tahun</a>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3 mt-1">
+  <div>
+    <h1 class="h4 mb-1">Tahun Anggaran {{ tahun }}</h1>
+    {% if ditutup %}<span class="badge text-bg-dark fs-6">Buku ditutup {{ tb.ditutup_pada|date:"d-m-Y" }} oleh {{ tb.ditutup_oleh.nama_tampil|default:"-" }}</span>
+    {% else %}<span class="badge text-bg-secondary fs-6">Buku masih terbuka</span>{% endif %}
+  </div>
+  <a class="btn btn-outline-danger" href="{% url 'tutup_buku_pdf' tahun %}">Unduh Rekap PDF</a>
+</div>
+
+{% if ditutup %}
+<div class="alert alert-dark">Seluruh kegiatan pada tahun {{ tahun }} <b>terkunci</b>. {% if tb.catatan %}Catatan: {{ tb.catatan }}{% endif %}</div>
+{% else %}
+  {% if cek.masalah %}
+  <div class="alert alert-danger">
+    <div class="fw-semibold mb-1">Belum bisa ditutup. Selesaikan dulu:</div>
+    <ul class="mb-0">{% for m in cek.masalah %}<li>{{ m }}</li>{% endfor %}</ul>
+  </div>
+  {% else %}
+  <div class="alert alert-success mb-3">Semua kegiatan dan transaksi pada tahun ini sudah selesai. Buku siap ditutup.</div>
+  {% endif %}
+  {% for p in cek.peringatan %}<div class="alert alert-warning">{{ p }}</div>{% endfor %}
+{% endif %}
+
+<div class="card mb-3">
+  <div class="card-header fw-semibold">Rekapitulasi per kegiatan</div>
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead class="table-light"><tr><th>Kode</th><th>Kegiatan</th><th>Status</th><th class="text-end">Anggaran RAB</th><th class="text-end">Dana diterima</th><th class="text-end">Realisasi</th><th class="text-end">Saldo dana</th></tr></thead>
+      <tbody>
+      {% for b in baris %}
+        <tr><td>{{ b.k.kode }}</td><td><a class="text-decoration-none" href="{% url 'kegiatan_detail' b.k.pk %}">{{ b.k.nama }}</a></td>
+          <td>{{ b.k.get_status_display }}</td>
+          <td class="text-end">{{ b.anggaran|rupiah }}</td><td class="text-end">{{ b.diterima|rupiah }}</td>
+          <td class="text-end">{{ b.realisasi|rupiah }}</td><td class="text-end">{{ b.saldo|rupiah }}</td></tr>
+      {% empty %}<tr><td colspan="7" class="text-center text-muted py-3">Tidak ada kegiatan.</td></tr>{% endfor %}
+      </tbody>
+      <tfoot><tr class="fw-semibold"><td colspan="3" class="text-end">Total</td>
+        <td class="text-end">{{ tot.anggaran|rupiah }}</td><td class="text-end">{{ tot.diterima|rupiah }}</td>
+        <td class="text-end">{{ tot.realisasi|rupiah }}</td><td class="text-end">{{ tot.saldo|rupiah }}</td></tr></tfoot>
+    </table>
+  </div>
+</div>
+
+{% if bisa_tutup %}
+  {% if ditutup %}
+  <div class="card border-warning">
+    <div class="card-body">
+      <div class="fw-semibold mb-1">Buka kembali buku</div>
+      <p class="small text-muted mb-2">Hanya untuk koreksi yang benar-benar perlu. Seluruh kegiatan tahun ini akan terbuka lagi dan semua pihak terkait diberi tahu. Tutup kembali setelah koreksi selesai.</p>
+      <form method="post" action="{% url 'tutup_buku_buka' tahun %}" class="row g-2"
+            onsubmit="return confirm('Buka kembali buku tahun {{ tahun }}? Semua kegiatan tahun ini tidak lagi terkunci.');">
+        {% csrf_token %}
+        <div class="col-md-9"><input class="form-control" name="alasan" maxlength="250" required placeholder="Alasan membuka kembali (wajib)"></div>
+        <div class="col-md-3"><button class="btn btn-warning w-100" type="submit">Buka kembali</button></div>
+      </form>
+    </div>
+  </div>
+  {% elif not cek.masalah %}
+  <div class="card border-success">
+    <div class="card-body">
+      <div class="fw-semibold mb-1">Tutup buku tahun {{ tahun }}</div>
+      <p class="small text-muted mb-2">Setelah ditutup, semua kegiatan tahun ini terkunci. Unduh dan simpan rekap PDF terlebih dahulu sebagai arsip.</p>
+      <form method="post" action="{% url 'tutup_buku_tutup' tahun %}" class="row g-2"
+            onsubmit="return confirm('Tutup buku tahun {{ tahun }}? Semua kegiatan tahun ini akan terkunci.');">
+        {% csrf_token %}
+        <div class="col-md-9"><input class="form-control" name="catatan" maxlength="250" placeholder="Catatan (boleh kosong)"></div>
+        <div class="col-md-3"><button class="btn btn-success w-100" type="submit">Tutup buku</button></div>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+{% endif %}
+
+{% if tb and tb.jumlah_buka %}
+<p class="small text-muted mt-3">Riwayat: pernah dibuka kembali {{ tb.jumlah_buka }}x. Terakhir {{ tb.dibuka_pada|date:"d-m-Y" }} oleh {{ tb.dibuka_oleh.nama_tampil|default:"-" }}: {{ tb.alasan_buka }}. Rincian lengkap ada di Log Aktivitas.</p>
+{% endif %}
+{% endblock %}

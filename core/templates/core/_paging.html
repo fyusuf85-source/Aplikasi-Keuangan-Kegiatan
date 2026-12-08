@@ -1,0 +1,13 @@
+{% if halaman.paginator.num_pages > 1 %}
+<nav aria-label="Halaman">
+  <ul class="pagination">
+    {% if halaman.has_previous %}
+      <li class="page-item"><a class="page-link" href="?{{ qs }}&page={{ halaman.previous_page_number }}">‹ Sebelumnya</a></li>
+    {% endif %}
+    <li class="page-item disabled"><span class="page-link">Halaman {{ halaman.number }} dari {{ halaman.paginator.num_pages }}</span></li>
+    {% if halaman.has_next %}
+      <li class="page-item"><a class="page-link" href="?{{ qs }}&page={{ halaman.next_page_number }}">Berikutnya ›</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}

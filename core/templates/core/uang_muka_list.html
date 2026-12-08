@@ -1,0 +1,29 @@
+{% extends "core/base.html" %}
+{% load tampilan %}
+{% block judul %}Uang Muka {{ k.kode }}{% endblock %}
+{% block isi %}
+<a class="small text-decoration-none" href="{% url 'kegiatan_detail' k.pk %}">← {{ k.kode }} · {{ k.nama }}</a>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 mt-1">
+  <h1 class="h4 mb-0">Uang Muka (Panjar)</h1>
+  {% if bisa_buat %}<a class="btn btn-success" href="{% url 'uang_muka_baru' k.pk %}">+ Uang muka baru</a>{% endif %}
+</div>
+<p class="text-muted">Bendahara Kegiatan menyerahkan uang muka kepada penerima untuk berbelanja. Penerima menandatangani kwitansi, lalu belanja dicatat sebagai pengeluaran dengan nota. Sisa dikembalikan atau kekurangan dibayarkan, kemudian Ketua Panitia menyetujui laporan.</p>
+{% if terlambat %}<div class="alert alert-danger">Ada uang muka yang <strong>lewat batas waktu pelaporan</strong>: {% for x in terlambat %}{{ x.nomor }} ({{ x.penerima_nama }}){% if not forloop.last %}, {% endif %}{% endfor %}.</div>{% endif %}
+<div class="alert alert-light border py-2 small">Dana cair: <strong>{{ dc.cair|rupiah }}</strong> · terpakai/diajukan termasuk uang muka: <strong>{{ dc.dipakai|rupiah }}</strong> · sisa: <strong>{{ dc.sisa|rupiah }}</strong></div>
+<div class="card"><div class="table-responsive">
+  <table class="table table-hover align-middle mb-0">
+    <thead class="table-light"><tr><th>Nomor</th><th>Penerima</th><th>Keperluan</th><th class="text-end">Nominal</th><th>Batas lapor</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for x in daftar %}
+      <tr>
+        <td class="text-nowrap">{{ x.nomor }}</td><td>{{ x.penerima_nama }}</td><td>{{ x.keperluan|truncatechars:50 }}</td>
+        <td class="text-end">{{ x.nominal|rupiah }}</td>
+        <td class="text-nowrap">{% if x.batas_lapor %}{{ x.batas_lapor|date:"d-m-Y" }}{% if x.terlambat %} <span class="badge text-bg-danger">Terlambat</span>{% endif %}{% else %}—{% endif %}</td>
+        <td><span class="badge text-bg-{{ x.status|warna }}">{{ x.get_status_display }}</span></td>
+        <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'uang_muka_detail' x.pk %}">Buka</a></td>
+      </tr>
+    {% empty %}<tr><td colspan="7" class="text-center text-muted py-4">Belum ada uang muka.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div></div>
+{% endblock %}

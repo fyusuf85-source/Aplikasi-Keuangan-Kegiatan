@@ -1,0 +1,82 @@
+{% extends "core/base.html" %}
+{% load tampilan %}
+{% block judul %}{{ p.nomor_bukti }}{% endblock %}
+{% block isi %}
+<a class="small text-decoration-none" href="{% url 'penerimaan_list' k.pk %}">← Penerimaan {{ k.kode }} · {{ k.nama }}</a>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3 mt-1">
+  <div>
+    <h1 class="h4 mb-1">{{ p.nomor_bukti }}</h1>
+    <span class="badge text-bg-{{ p.status|warna }} fs-6">{{ p.get_status_display }}</span>
+  </div>
+  <div class="d-flex gap-2">
+    {% if bisa_edit %}<a class="btn btn-primary" href="{% url 'penerimaan_ubah' p.pk %}">Ubah</a>{% endif %}
+    {% if p.status == 'terverifikasi' %}<a class="btn btn-outline-secondary" href="{% url 'penerimaan_cetak' p.pk %}" target="_blank" rel="noopener">Cetak tanda terima</a>{% endif %}
+  </div>
+</div>
+
+{% if p.status == 'dikembalikan' %}<div class="alert alert-warning"><strong>Dikembalikan:</strong> {{ p.alasan }}</div>{% endif %}
+{% if p.status == 'dibatalkan' %}<div class="alert alert-secondary"><strong>Dibatalkan</strong> oleh {{ p.dibatalkan_oleh.nama_tampil }} pada {{ p.dibatalkan_pada|date:"d-m-Y H:i" }}: {{ p.alasan_batal }}</div>{% endif %}
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-8">
+    <div class="card mb-3">
+      <dl class="row mb-0 p-3">
+        <dt class="col-sm-4">Kegiatan</dt><dd class="col-sm-8"><a href="{% url 'kegiatan_detail' k.pk %}" class="text-decoration-none">{{ k.kode }} · {{ k.nama }}</a></dd>
+        <dt class="col-sm-4">Sumber dana</dt><dd class="col-sm-8">{{ p.sumber.sumber_dana.nama }}</dd>
+        <dt class="col-sm-4">Pemberi dana</dt><dd class="col-sm-8">{{ p.pemberi }}</dd>
+        <dt class="col-sm-4">Tanggal</dt><dd class="col-sm-8">{{ p.tanggal|date:"d-m-Y" }}</dd>
+        <dt class="col-sm-4">Uraian</dt><dd class="col-sm-8">{{ p.uraian }}</dd>
+        <dt class="col-sm-4">Nominal</dt><dd class="col-sm-8 fs-5 fw-semibold">{{ p.nominal|rupiah }}</dd>
+        <dt class="col-sm-4">Metode</dt><dd class="col-sm-8">{{ p.get_metode_display }}</dd>
+        <dt class="col-sm-4">Kas/rekening tujuan</dt><dd class="col-sm-8">{{ p.kas.nama }}</dd>
+        <dt class="col-sm-4">Diinput oleh</dt><dd class="col-sm-8">{{ p.dibuat_oleh.nama_tampil }} ({{ p.dibuat|date:"d-m-Y H:i" }})</dd>
+        <dt class="col-sm-4">Diverifikasi</dt><dd class="col-sm-8">{% if p.diverifikasi_pada %}{{ p.diverifikasi_oleh.nama_tampil }} ({{ p.diverifikasi_pada|date:"d-m-Y H:i" }}){% else %}—{% endif %}</dd>
+      </dl>
+    </div>
+    <div class="card">
+      <div class="card-header fw-semibold">Lampiran bukti</div>
+      <ul class="list-group list-group-flush">
+        {% for d in dokumen %}
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <a href="{% url 'dokumen_unduh' d.pk %}" target="_blank" rel="noopener" class="text-decoration-none">{{ d.nama_asli }}</a>
+            <span class="small text-muted">{{ d.ukuran|filesizeformat }}</span>
+          </li>
+        {% empty %}
+          <li class="list-group-item text-muted">Belum ada lampiran.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    {% if aksi %}
+    <div class="card mb-3 border-success">
+      <div class="card-header fw-semibold">Tindakan Anda</div>
+      <div class="card-body">
+        <form method="post" action="{% url 'penerimaan_aksi' p.pk %}">
+          {% csrf_token %}
+          <textarea class="form-control mb-2" name="alasan" rows="3" placeholder="Alasan (wajib untuk Kembalikan dan Batalkan)"></textarea>
+          <div class="d-grid gap-2">
+            {% for a in aksi %}
+              <button name="aksi" value="{{ a.kode }}" class="btn btn-{{ a.gaya }}" type="submit"
+                {% if a.kode == 'verifikasi' or a.kode == 'batalkan' or a.kode == 'hapus' or a.kode == 'ajukan' %}onclick="return confirm('{{ a.label }}? Tindakan ini tercatat.');"{% endif %}>{{ a.label }}</button>
+            {% endfor %}
+          </div>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+    <div class="card">
+      <div class="card-header fw-semibold">Riwayat</div>
+      <ul class="list-group list-group-flush">
+        {% for h in riwayat %}
+          <li class="list-group-item small">
+            <span class="text-muted">{{ h.waktu|date:"d-m-Y H:i" }}</span> · <strong>{{ h.nama_pengguna|default:"—" }}</strong> · {{ h.aksi }}
+            {% if h.alasan %}<div class="text-muted">“{{ h.alasan }}”</div>{% endif %}
+          </li>
+        {% empty %}<li class="list-group-item text-muted small">Belum ada riwayat.</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,95 @@
+{% extends "core/base.html" %}
+{% load tampilan %}
+{% block judul %}Sumber Dana {{ k.kode }}{% endblock %}
+{% block isi %}
+<a class="small text-decoration-none" href="{% url 'kegiatan_detail' k.pk %}">← {{ k.kode }} · {{ k.nama }}</a>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 mt-1">
+  <h1 class="h4 mb-0">Sumber Dana &amp; Rekap Penerimaan</h1>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-success" href="{% url 'penerimaan_list' k.pk %}">Daftar penerimaan</a>
+    {% if bisa_catat %}<a class="btn btn-success" href="{% url 'penerimaan_baru' k.pk %}">+ Catat penerimaan</a>{% endif %}
+  </div>
+</div>
+<p class="text-muted">Saldo setiap sumber dana dihitung otomatis dari penerimaan yang sudah diverifikasi, dan terpisah untuk tiap kegiatan.</p>
+
+<div class="card mb-3">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Sumber dana</th><th>Penggunaan</th><th class="text-end">Rencana</th><th class="text-end">Diterima</th><th class="text-end">Menunggu verifikasi</th><th class="text-end">Terpakai</th><th class="text-end">Saldo</th>{% if bisa_kelola %}<th></th>{% endif %}</tr>
+      </thead>
+      <tbody>
+      {% for b in baris %}
+        <tr>
+          <td><strong>{{ b.ks.sumber_dana.nama }}</strong><div class="small text-muted">{{ b.ks.sumber_dana.kode }}</div></td>
+          <td>
+            {% if b.ks.terbatas %}
+              <span class="badge text-bg-warning">Terbatas</span>
+              <div class="small text-muted">{% for kat in b.kategori %}{{ kat.nama }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>
+            {% else %}<span class="badge text-bg-success">Bebas</span>{% endif %}
+          </td>
+          <td class="text-end">
+            {% if bisa_kelola %}
+              <form method="post" action="{% url 'sumber_ubah' b.ks.pk %}" class="d-flex gap-1 justify-content-end">
+                {% csrf_token %}
+                <input class="form-control form-control-sm text-end" style="max-width:130px" type="number" min="0" name="rencana_nominal" value="{{ b.ks.rencana_nominal }}">
+                <button class="btn btn-sm btn-outline-secondary" type="submit">Simpan</button>
+              </form>
+            {% else %}{{ b.r.rencana|rupiah }}{% endif %}
+          </td>
+          <td class="text-end">{{ b.r.diterima|rupiah }}{% if b.r.rencana %}<div class="small text-muted">kurang {{ b.r.kurang|rupiah }}</div>{% endif %}</td>
+          <td class="text-end">{{ b.r.menunggu|rupiah }}</td>
+          <td class="text-end">{{ b.r.terpakai|rupiah }}</td>
+          <td class="text-end fw-semibold">{{ b.r.saldo|rupiah }}</td>
+          {% if bisa_kelola %}
+          <td class="text-end">
+            {% if b.bisa_lepas %}
+            <form method="post" action="{% url 'sumber_lepas' b.ks.pk %}" onsubmit="return confirm('Lepas sumber dana ini dari kegiatan?');">
+              {% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit">Lepas</button>
+            </form>
+            {% else %}<span class="small text-muted">Sudah dipakai</span>{% endif %}
+          </td>
+          {% endif %}
+        </tr>
+      {% empty %}
+        <tr><td colspan="8" class="text-center text-muted py-4">Belum ada sumber dana yang dipasang pada kegiatan ini.</td></tr>
+      {% endfor %}
+      </tbody>
+      {% if baris %}
+      <tfoot>
+        <tr class="table-light">
+          <th colspan="2" class="text-end">TOTAL</th>
+          <th class="text-end">{{ tot.rencana|rupiah }}</th><th class="text-end">{{ tot.diterima|rupiah }}</th>
+          <th class="text-end">{{ tot.menunggu|rupiah }}</th><th class="text-end">{{ tot.terpakai|rupiah }}</th><th class="text-end">{{ tot.saldo|rupiah }}</th>{% if bisa_kelola %}<th></th>{% endif %}
+        </tr>
+      </tfoot>
+      {% endif %}
+    </table>
+  </div>
+</div>
+
+{% if rab %}
+<div class="alert {% if selisih_rab == 0 %}alert-success{% elif selisih_rab < 0 %}alert-warning{% else %}alert-info{% endif %}">
+  RAB berlaku (v{{ rab.versi }}): <strong>{{ rab.total|rupiah }}</strong>.
+  Total rencana pendanaan: <strong>{{ tot.rencana|rupiah }}</strong>.
+  {% if selisih_rab == 0 %}Rencana pendanaan sudah sama dengan RAB.
+  {% elif selisih_rab < 0 %}Rencana pendanaan masih <strong>kurang</strong> dari RAB.
+  {% else %}Rencana pendanaan <strong>melebihi</strong> RAB.{% endif %}
+</div>
+{% endif %}
+
+{% if form_pasang %}
+<div class="card" style="max-width:720px">
+  <div class="card-header fw-semibold">Pasang sumber dana pada kegiatan ini</div>
+  <div class="card-body">
+    <form method="post" action="{% url 'sumber_pasang' k.pk %}" class="row g-2 align-items-end">
+      {% csrf_token %}
+      <div class="col-12 col-md-6"><label class="form-label">{{ form_pasang.sumber_dana.label }}</label>{{ form_pasang.sumber_dana }}</div>
+      <div class="col-8 col-md-4"><label class="form-label">{{ form_pasang.rencana_nominal.label }}</label>{{ form_pasang.rencana_nominal }}</div>
+      <div class="col-4 col-md-2"><button class="btn btn-success w-100" type="submit">Pasang</button></div>
+    </form>
+    <div class="form-text mt-2">Aturan dana terbatas (kategori yang diizinkan) disalin dari Data Master saat dipasang.</div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

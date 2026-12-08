@@ -1,0 +1,70 @@
+{% extends "core/base.html" %}
+{% load tampilan %}
+{% block judul %}Kas &amp; Mutasi{% endblock %}
+{% block isi %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h4 mb-0">Kas &amp; Rekening</h1>
+  {% if bisa_kelola %}<a class="btn btn-success" href="{% url 'transfer_baru' %}">+ Pindahkan dana antar kas</a>{% endif %}
+</div>
+
+<div class="card mb-4">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Kas/rekening</th><th>Jenis</th><th class="text-end">Saldo awal</th><th class="text-end">Penerimaan</th><th class="text-end">Pengeluaran</th><th class="text-end">Transfer masuk</th><th class="text-end">Transfer keluar</th><th class="text-end">Saldo</th><th></th></tr>
+      </thead>
+      <tbody>
+      {% for b in baris %}
+        <tr>
+          <td><strong>{{ b.kas.nama }}</strong><div class="small text-muted">{{ b.kas.kode }}</div></td>
+          <td>{{ b.kas.get_jenis_display }}</td>
+          <td class="text-end">{{ b.r.awal|rupiah }}</td>
+          <td class="text-end">{{ b.r.penerimaan|rupiah }}</td>
+          <td class="text-end">{{ b.r.pengeluaran|rupiah }}</td>
+          <td class="text-end">{{ b.r.transfer_masuk|rupiah }}</td>
+          <td class="text-end">{{ b.r.transfer_keluar|rupiah }}</td>
+          <td class="text-end fw-semibold">{{ b.r.saldo|rupiah }}</td>
+          <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'kas_detail' b.kas.pk %}">Mutasi</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="9" class="text-center text-muted py-4">Belum ada kas/rekening aktif. Administrator dapat menambahkannya di Data Master.</td></tr>
+      {% endfor %}
+      </tbody>
+      <tfoot><tr class="table-light"><th colspan="7" class="text-end">TOTAL SALDO SEMUA KAS</th><th class="text-end">{{ total|rupiah }}</th><th></th></tr></tfoot>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header fw-semibold">Pemindahan dana antar kas (terbaru)</div>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead class="table-light"><tr><th>Nomor</th><th>Tanggal</th><th>Dari</th><th>Ke</th><th class="text-end">Nominal</th><th>Keterangan</th><th>Status</th>{% if bisa_kelola %}<th></th>{% endif %}</tr></thead>
+      <tbody>
+      {% for t in transfer %}
+        <tr>
+          <td class="text-nowrap">{{ t.nomor }}</td><td class="text-nowrap">{{ t.tanggal|date:"d-m-Y" }}</td>
+          <td>{{ t.dari_kas.nama }}</td><td>{{ t.ke_kas.nama }}</td>
+          <td class="text-end">{{ t.nominal|rupiah }}</td><td>{{ t.keterangan }}</td>
+          <td><span class="badge text-bg-{% if t.status == 'aktif' %}success{% else %}secondary{% endif %}">{{ t.get_status_display }}</span>{% if t.alasan_batal %}<div class="small text-muted">{{ t.alasan_batal }}</div>{% endif %}</td>
+          {% if bisa_kelola %}
+          <td class="text-end">
+            {% if t.status == 'aktif' %}
+            <form method="post" action="{% url 'transfer_batal' t.pk %}" class="d-flex gap-1" onsubmit="return confirm('Batalkan transfer ini?');">
+              {% csrf_token %}
+              <input class="form-control form-control-sm" name="alasan" placeholder="Alasan" required minlength="3" style="min-width:130px">
+              <button class="btn btn-sm btn-outline-danger" type="submit">Batalkan</button>
+            </form>
+            {% endif %}
+          </td>
+          {% endif %}
+        </tr>
+      {% empty %}
+        <tr><td colspan="8" class="text-center text-muted py-3">Belum ada pemindahan dana.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="small text-muted mt-2">Pemindahan antar kas bukan penerimaan dan bukan pengeluaran kegiatan, sehingga tidak mengubah total penerimaan maupun saldo sumber dana.</p>
+{% endblock %}

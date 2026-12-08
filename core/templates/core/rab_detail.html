@@ -1,0 +1,154 @@
+{% extends "core/base.html" %}
+{% load tampilan %}
+{% block judul %}RAB {{ k.kode }} v{{ rab.versi }}{% endblock %}
+{% block isi %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <a class="small text-decoration-none" href="{% url 'kegiatan_detail' k.pk %}">← {{ k.kode }} · {{ k.nama }}</a>
+    <h1 class="h4 mb-1 mt-1">RAB versi {{ rab.versi }}</h1>
+    <span class="badge text-bg-{{ rab.status|warna }} fs-6">{{ rab.get_status_display }}</span>
+  </div>
+  <div class="d-flex gap-2">
+    {% if bisa_edit %}<a class="btn btn-primary" href="{% url 'rab_ubah' rab.pk %}">Isi / Ubah Rincian</a>{% endif %}
+    {% if rab.versi > 1 %}<a class="btn btn-outline-primary" href="{% url 'rab_banding' rab.pk %}">Bandingkan dengan versi sebelumnya</a>{% endif %}
+    <a class="btn btn-outline-danger" href="{% url 'rab_pdf' rab.pk %}">Unduh PDF Resmi</a>
+    <a class="btn btn-outline-secondary" href="{% url 'rab_cetak' rab.pk %}" target="_blank" rel="noopener">Cetak biasa</a>
+  </div>
+</div>
+
+{% if rab.status == 'direvisi' %}
+  <div class="alert alert-warning">RAB ini dikembalikan untuk diperbaiki. Lihat alasannya pada riwayat di bawah, perbaiki rinciannya, lalu ajukan kembali.</div>
+{% elif rab.status == 'digantikan' %}
+  <div class="alert alert-secondary">Versi ini sudah digantikan oleh versi yang lebih baru dan hanya tersimpan sebagai arsip.</div>
+{% endif %}
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead class="table-light">
+            <tr><th>Uraian</th><th class="text-end">Volume</th><th>Satuan</th><th class="text-end">Harga satuan</th><th>Keterangan</th><th class="text-end">Jumlah</th></tr>
+          </thead>
+          {% for g in kelompok %}
+          <tbody>
+            <tr class="table-secondary"><td colspan="6" class="fw-semibold">{{ g.kategori.kode_akun|default:g.kategori.kode }} · {{ g.kategori.nama }}</td></tr>
+            {% for i in g.items %}
+              <tr>
+                <td>{{ i.uraian }}{% if i.seksi %} <span class="badge text-bg-light border">{{ i.seksi }}</span>{% endif %}{% if i.otomatis %} <span class="badge text-bg-info">otomatis</span>{% endif %}</td>
+                <td class="text-end">{{ i.volume|floatformat:"-2" }}</td>
+                <td>{{ i.satuan }}</td>
+                <td class="text-end">{{ i.harga_satuan|rupiah }}</td>
+                <td class="small text-muted">{{ i.keterangan }}</td>
+                <td class="text-end">{{ i.jumlah|rupiah }}</td>
+              </tr>
+            {% endfor %}
+            <tr><td colspan="5" class="text-end small text-muted">Subtotal {{ g.kategori.nama }}</td><td class="text-end fw-semibold">{{ g.subtotal|rupiah }}</td></tr>
+          </tbody>
+          {% empty %}
+          <tbody><tr><td colspan="6" class="text-center text-muted py-4">Belum ada rincian.</td></tr></tbody>
+          {% endfor %}
+          <tfoot>
+            <tr class="table-light"><th colspan="5" class="text-end">TOTAL RAB</th><th class="text-end">{{ rab.total|rupiah }}</th></tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+    <div class="card mt-3">
+      <div class="card-header fw-semibold">Lampiran RAB <span class="small text-muted">(penawaran harga, proposal, dll.)</span></div>
+      <ul class="list-group list-group-flush">
+        {% for d, v in lampiran %}
+        <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+          <span><a href="{% url 'dokumen_unduh' d.pk %}" target="_blank" rel="noopener" class="text-decoration-none">{{ d.nama_asli }}</a>
+            <span class="badge text-bg-light border">v{{ v }}</span>
+            {% if d.nomor_terkait %}<span class="small text-muted">· {{ d.nomor_terkait }}</span>{% endif %}</span>
+          {% if bisa_edit and d.objek_id == rab.pk %}
+          <form method="post" action="{% url 'rab_lampiran_hapus' d.pk %}" onsubmit="return confirm('Hapus lampiran ini?');">{% csrf_token %}
+            <button class="btn btn-sm btn-outline-danger" type="submit">Hapus</button></form>
+          {% endif %}
+        </li>
+        {% empty %}<li class="list-group-item text-muted small">Belum ada lampiran.</li>{% endfor %}
+      </ul>
+      {% if bisa_edit %}
+      <div class="card-body border-top">
+        <form method="post" enctype="multipart/form-data" action="{% url 'rab_lampiran_unggah' rab.pk %}" class="row g-2 align-items-end">
+          {% csrf_token %}
+          <div class="col-md-5"><label class="form-label small mb-0">Berkas (JPG, PNG, PDF; maks. 5 MB)</label>
+            <input class="form-control form-control-sm" type="file" name="berkas" accept="image/jpeg,image/png,application/pdf" multiple required></div>
+          <div class="col-md-4"><label class="form-label small mb-0">Keterangan</label>
+            <input class="form-control form-control-sm" name="keterangan" maxlength="40" placeholder="mis. Penawaran CV Maju"></div>
+          <div class="col-md-3"><button class="btn btn-sm btn-outline-success w-100" type="submit">Unggah lampiran</button></div>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+    {% if bisa_template %}
+    <div class="card mt-3">
+      <div class="card-body">
+        <div class="fw-semibold mb-1">Simpan sebagai template</div>
+        <p class="small text-muted mb-2">Jadikan rincian RAB ini contoh baku untuk kegiatan sejenis. Baris dana tak terduga otomatis tidak ikut disimpan, hanya persennya.
+          <a href="{% url 'template_list' %}">Lihat semua template</a></p>
+        <form method="post" action="{% url 'rab_template_simpan' rab.pk %}" class="row g-2 align-items-end">
+          {% csrf_token %}
+          <div class="col-md-4"><label class="form-label small mb-0">Nama template</label>
+            <input class="form-control form-control-sm" name="nama" maxlength="120" required placeholder="mis. Wisuda Santri"></div>
+          <div class="col-md-3"><label class="form-label small mb-0">Jenis kegiatan</label>
+            <select class="form-select form-select-sm" name="jenis"><option value="">— umum —</option>
+              {% for j in jenis_list %}<option value="{{ j.pk }}">{{ j.nama }}</option>{% endfor %}</select></div>
+          <div class="col-md-3"><label class="form-label small mb-0">Keterangan</label>
+            <input class="form-control form-control-sm" name="deskripsi" maxlength="250"></div>
+          <div class="col-md-2"><button class="btn btn-sm btn-outline-success w-100" type="submit">Simpan</button></div>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+    {% if rab.catatan %}<div class="card mt-3"><div class="card-body"><strong>Catatan:</strong> {{ rab.catatan|linebreaksbr }}</div></div>{% endif %}
+  </div>
+
+  <div class="col-lg-4">
+    {% if aksi %}
+    <div class="card mb-3 border-success">
+      <div class="card-header fw-semibold">Tindakan Anda</div>
+      <div class="card-body">
+        <form method="post" action="{% url 'rab_aksi' rab.pk %}">
+          {% csrf_token %}
+          <textarea class="form-control mb-2" name="alasan" rows="3" placeholder="Catatan (wajib diisi untuk Kembalikan dan Tolak)"></textarea>
+          <div class="d-grid gap-2">
+            {% for a in aksi %}
+              <button name="aksi" value="{{ a.kode }}" class="btn btn-{{ a.gaya }}" type="submit"
+                {% if a.kode == 'setujui' or a.kode == 'tolak' or a.kode == 'ajukan' %}onclick="return confirm('{{ a.label }}? Tindakan ini tercatat di riwayat.');"{% endif %}>{{ a.label }}</button>
+            {% endfor %}
+          </div>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card mb-3">
+      <div class="card-header fw-semibold">Informasi</div>
+      <dl class="row mb-0 p-3 small">
+        <dt class="col-5">Dibuat oleh</dt><dd class="col-7">{{ rab.dibuat_oleh.nama_tampil }}</dd>
+        <dt class="col-5">Diajukan</dt><dd class="col-7">{% if rab.diajukan_pada %}{{ rab.diajukan_oleh.nama_tampil }}<br>{{ rab.diajukan_pada|date:"d-m-Y H:i" }}{% else %}—{% endif %}</dd>
+        <dt class="col-5">Diperiksa</dt><dd class="col-7">{{ rab.diperiksa_oleh.nama_tampil|default:"—" }}</dd>
+        <dt class="col-5">Disetujui</dt><dd class="col-7">{% if rab.disetujui_pada %}{{ rab.disetujui_oleh.nama_tampil }}<br>{{ rab.disetujui_pada|date:"d-m-Y H:i" }}{% else %}—{% endif %}</dd>
+      </dl>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header fw-semibold">Riwayat persetujuan RAB ini</div>
+  <ul class="list-group list-group-flush">
+    {% for h in riwayat %}
+      <li class="list-group-item small">
+        <span class="text-muted">{{ h.waktu|date:"d-m-Y H:i" }}</span> ·
+        <strong>{{ h.nama_pengguna|default:"—" }}</strong> · {{ h.aksi }}
+        {% if h.status_sebelum or h.status_sesudah %}<span class="text-muted">({{ h.status_sebelum|default:"-" }} → {{ h.status_sesudah|default:"-" }})</span>{% endif %}
+        {% if h.alasan %}<div class="text-muted">“{{ h.alasan }}”</div>{% endif %}
+      </li>
+    {% empty %}
+      <li class="list-group-item text-muted small">Belum ada riwayat.</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}

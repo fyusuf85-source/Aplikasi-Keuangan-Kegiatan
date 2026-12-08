@@ -1,0 +1,15 @@
+{% extends "core/base.html" %}
+{% block judul %}Unggah Dokumen{% endblock %}
+{% block isi %}
+<a class="small text-decoration-none" href="{% url 'arsip_list' %}?kegiatan={{ k.pk }}">← Arsip dokumen</a>
+<h1 class="h4 mb-1 mt-1">Unggah Dokumen Pendukung</h1>
+<p class="text-muted">{{ k.kode }} · {{ k.nama }}</p>
+<div class="card" style="max-width:720px"><div class="card-body">
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    {% include "core/_form_fields.html" with form=form %}
+    <button class="btn btn-success" type="submit">Unggah</button>
+    <a class="btn btn-outline-secondary" href="{% url 'arsip_list' %}?kegiatan={{ k.pk }}">Batal</a>
+  </form>
+</div></div>
+{% endblock %}

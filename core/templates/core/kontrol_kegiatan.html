@@ -1,0 +1,101 @@
+{% extends "core/base.html" %}
+{% load tampilan %}
+{% block judul %}Kontrol Anggaran {{ k.kode }}{% endblock %}
+{% block isi %}
+<a class="small text-decoration-none" href="{% url 'kegiatan_detail' k.pk %}">← {{ k.kode }} · {{ k.nama }}</a>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 mt-1">
+  <h1 class="h4 mb-0">Kontrol Anggaran</h1>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-success" href="{% url 'pengeluaran_list' k.pk %}">Pengeluaran</a>
+    <a class="btn btn-outline-success" href="{% url 'pendanaan' k.pk %}">Sumber dana</a>
+  </div>
+</div>
+
+{% if not r.rab %}
+  <div class="alert alert-warning">RAB kegiatan ini belum disetujui, sehingga belum ada anggaran yang dapat dikendalikan.</div>
+{% endif %}
+
+{% for h in r.peringatan %}
+  <div class="alert alert-{{ h.level }} py-2 mb-2">{% if h.level == 'danger' %}⛔{% else %}⚠️{% endif %} {{ h.teks }}</div>
+{% endfor %}
+{% if r.rab and not r.peringatan %}
+  <div class="alert alert-success py-2">✅ Semua kategori masih di bawah {{ ambang_waspada }}% anggaran.</div>
+{% endif %}
+
+<div class="row g-3 my-1">
+  <div class="col-6 col-lg-3"><div class="card kartu-angka"><div class="card-body py-2"><div class="text-muted small">Anggaran RAB berlaku</div><div class="fs-5 fw-semibold">{{ r.tot.anggaran|rupiah }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card kartu-angka"><div class="card-body py-2"><div class="text-muted small">Realisasi (terverifikasi)</div><div class="fs-5 fw-semibold">{{ r.tot.realisasi|rupiah }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card kartu-angka"><div class="card-body py-2"><div class="text-muted small">Sisa anggaran</div><div class="fs-5 fw-semibold {% if r.tot.sisa < 0 %}text-danger{% endif %}">{{ r.tot.sisa|rupiah }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card kartu-angka"><div class="card-body py-2"><div class="text-muted small">Dalam proses (belum final)</div><div class="fs-5 fw-semibold">{{ r.tot.proses|rupiah }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card"><div class="card-body py-2"><div class="text-muted small">Rencana pendanaan</div><div class="fs-6">{{ r.rencana|rupiah }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card"><div class="card-body py-2"><div class="text-muted small">Dana diterima</div><div class="fs-6">{{ r.diterima|rupiah }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card"><div class="card-body py-2"><div class="text-muted small">Saldo dana tersedia</div><div class="fs-6 {% if r.saldo_dana < 0 %}text-danger{% endif %}">{{ r.saldo_dana|rupiah }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card"><div class="card-body py-2"><div class="text-muted small">Serapan anggaran</div><div class="fs-6">{% if r.tot.persen is None %}—{% else %}{{ r.tot.persen }}%{% endif %}</div></div></div></div>
+</div>
+
+<div class="row g-3 my-1">
+  <div class="col-lg-7"><div class="card h-100"><div class="card-header fw-semibold">Anggaran vs realisasi per kategori</div>
+    <div class="card-body"><div style="position:relative;height:280px"><canvas id="grafikKategori" role="img" aria-label="Grafik anggaran dan realisasi per kategori"></canvas></div></div></div></div>
+  <div class="col-lg-5"><div class="card h-100"><div class="card-header fw-semibold">Dana diterima vs terpakai per sumber</div>
+    <div class="card-body"><div style="position:relative;height:280px"><canvas id="grafikSumber" role="img" aria-label="Grafik dana diterima dan terpakai per sumber"></canvas></div></div></div></div>
+</div>
+
+<div class="card my-3">
+  <div class="card-header fw-semibold">Rincian per kategori <span class="small text-muted fw-normal">(kuning mulai {{ ambang_waspada }}%, merah {{ ambang_batas }}%)</span></div>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead class="table-light"><tr><th>Kategori</th><th class="text-end">Anggaran</th><th class="text-end">Realisasi</th><th class="text-end">Proses</th><th class="text-end">Sisa</th><th style="min-width:150px">Terserap</th></tr></thead>
+      <tbody>
+      {% for b in r.rekap %}
+        <tr>
+          <td>{{ b.kategori.nama }}</td><td class="text-end">{{ b.anggaran|rupiah }}</td><td class="text-end">{{ b.realisasi|rupiah }}</td>
+          <td class="text-end text-muted">{{ b.proses|rupiah }}</td><td class="text-end {% if b.sisa < 0 %}text-danger fw-semibold{% endif %}">{{ b.sisa|rupiah }}</td>
+          <td>{% if b.persen is None %}<span class="badge text-bg-danger">Tanpa anggaran</span>{% else %}
+            <div class="progress" style="height:16px"><div class="progress-bar {% if b.persen >= ambang_batas %}bg-danger{% elif b.persen >= ambang_waspada %}bg-warning text-dark{% else %}bg-success{% endif %}" style="width:{% if b.persen > 100 %}100{% else %}{{ b.persen }}{% endif %}%">{{ b.persen }}%</div></div>{% endif %}</td>
+        </tr>
+      {% empty %}<tr><td colspan="6" class="text-center text-muted py-3">Belum ada data.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header fw-semibold">Posisi sumber dana</div>
+  <div class="table-responsive">
+    <table class="table table-sm mb-0">
+      <thead class="table-light"><tr><th>Sumber dana</th><th class="text-end">Rencana</th><th class="text-end">Diterima</th><th class="text-end">Terpakai</th><th class="text-end">Saldo</th></tr></thead>
+      <tbody>
+      {% for s in r.sumber %}
+        <tr><td>{{ s.nama }}</td><td class="text-end">{{ s.rencana|rupiah }}</td><td class="text-end">{{ s.diterima|rupiah }}</td><td class="text-end">{{ s.terpakai|rupiah }}</td><td class="text-end {% if s.saldo < 0 %}text-danger fw-semibold{% endif %}">{{ s.saldo|rupiah }}</td></tr>
+      {% empty %}<tr><td colspan="5" class="text-center text-muted py-3">Belum ada sumber dana.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block skrip %}
+{{ grafik_kategori|json_script:"data-kategori" }}
+{{ grafik_sumber|json_script:"data-sumber" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  if (typeof Chart === "undefined") return;
+  var fmt = function (v) { return Number(v).toLocaleString("id-ID"); };
+  var opsi = { maintainAspectRatio: false,
+    plugins: { tooltip: { callbacks: { label: function (c) { return c.dataset.label + ": Rp" + fmt(c.parsed.y); } } } },
+    scales: { y: { beginAtZero: true, ticks: { callback: fmt } } } };
+  var a = JSON.parse(document.getElementById("data-kategori").textContent);
+  new Chart(document.getElementById("grafikKategori"), { type: "bar", options: opsi,
+    data: { labels: a.label, datasets: [
+      { label: "Anggaran", data: a.anggaran, backgroundColor: "#94a3b8" },
+      { label: "Realisasi", data: a.realisasi, backgroundColor: "#15803d" },
+      { label: "Dalam proses", data: a.proses, backgroundColor: "#d97706" } ] } });
+  var s = JSON.parse(document.getElementById("data-sumber").textContent);
+  new Chart(document.getElementById("grafikSumber"), { type: "bar", options: opsi,
+    data: { labels: s.label, datasets: [
+      { label: "Diterima", data: s.diterima, backgroundColor: "#15803d" },
+      { label: "Terpakai", data: s.terpakai, backgroundColor: "#d97706" } ] } });
+})();
+</script>
+{% endblock %}

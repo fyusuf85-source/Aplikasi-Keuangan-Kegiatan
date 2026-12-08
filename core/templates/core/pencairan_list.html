@@ -1,0 +1,44 @@
+{% extends "core/base.html" %}
+{% load tampilan %}
+{% block judul %}Pencairan Dana {{ k.kode }}{% endblock %}
+{% block isi %}
+<a class="small text-decoration-none" href="{% url 'kegiatan_detail' k.pk %}">← {{ k.kode }} · {{ k.nama }}</a>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 mt-1">
+  <h1 class="h4 mb-0">Pencairan Dana Bertahap</h1>
+  {% if bisa_buat %}<a class="btn btn-success" href="{% url 'pencairan_baru' k.pk %}">+ Ajukan pencairan</a>{% endif %}
+</div>
+<p class="text-muted">Alur: Bendahara Kegiatan mengajukan → Ketua Panitia menyetujui → Bagian Keuangan mencairkan. Pengeluaran hanya dapat diajukan sebesar dana yang sudah dicairkan.</p>
+
+{% if not ada_bendahara %}
+<div class="alert alert-warning">Belum ada <strong>Bendahara Kegiatan</strong>. Tunjuk satu anggota panitia sebagai bendahara di halaman kegiatan (bagian Panitia → centang "Jadikan Bendahara Kegiatan").</div>
+{% endif %}
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="card kartu-angka"><div class="card-body py-2"><div class="text-muted small">Dana sudah dicairkan</div><div class="fs-4 fw-semibold">{{ dc.cair|rupiah }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card"><div class="card-body py-2"><div class="text-muted small">Dipakai / diajukan sebagai belanja</div><div class="fs-5">{{ dc.dipakai|rupiah }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card"><div class="card-body py-2"><div class="text-muted small">Sisa dana cair (di bendahara kegiatan)</div><div class="fs-5 {% if dc.sisa < 0 %}text-danger{% endif %}">{{ dc.sisa|rupiah }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card"><div class="card-body py-2"><div class="text-muted small">Masih boleh dicairkan (maks. RAB)</div><div class="fs-5">{{ sisa_boleh|rupiah }}</div>{% if dc.proses %}<div class="small text-muted">dalam proses: {{ dc.proses|rupiah }}</div>{% endif %}</div></div></div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light"><tr><th>Tahap</th><th>Nomor</th><th>Dibutuhkan</th><th>Keperluan</th><th class="text-end">Nominal</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for c in daftar %}
+        <tr>
+          <td>{{ c.tahap }}</td>
+          <td class="text-nowrap">{{ c.nomor }}</td>
+          <td class="text-nowrap">{{ c.tanggal_dibutuhkan|date:"d-m-Y" }}</td>
+          <td>{{ c.keperluan|truncatechars:70 }}</td>
+          <td class="text-end">{{ c.nominal|rupiah }}</td>
+          <td><span class="badge text-bg-{{ c.status|warna }}">{{ c.get_status_display }}</span></td>
+          <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'pencairan_detail' c.pk %}">Buka</a></td>
+        </tr>
+      {% empty %}<tr><td colspan="7" class="text-center text-muted py-4">Belum ada permintaan pencairan.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="small text-muted mt-2">Pencairan tidak mengubah saldo kas. Saldo kas berkurang saat pengeluaran diverifikasi.</p>
+{% endblock %}

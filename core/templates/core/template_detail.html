@@ -1,0 +1,35 @@
+{% extends "core/base.html" %}
+{% load tampilan %}
+{% block judul %}{{ t.nama }} · Template RAB{% endblock %}
+{% block isi %}
+<a class="small text-decoration-none" href="{% url 'template_list' %}">← Semua template</a>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3 mt-1">
+  <div>
+    <h1 class="h4 mb-1">{{ t.nama }}</h1>
+    <div class="text-muted small">Jenis: {{ t.jenis.nama|default:"Umum" }} · dibuat {{ t.dibuat|date:"d-m-Y" }} oleh {{ t.dibuat_oleh.nama_tampil|default:"-" }}{% if t.sumber %} · dari {{ t.sumber }}{% endif %}</div>
+    {% if t.deskripsi %}<div class="mt-1">{{ t.deskripsi }}</div>{% endif %}
+    {% if t.persen_tak_terduga %}<div class="small mt-1">Dana tak terduga: {{ t.persen_tak_terduga }}% (ikut diisi bila RAB tujuan belum mengatur persen)</div>{% endif %}
+  </div>
+  {% if bisa_hapus %}
+  <form method="post" action="{% url 'template_hapus' t.pk %}" onsubmit="return confirm('Hapus template ini? RAB yang sudah dibuat darinya tidak terpengaruh.');">
+    {% csrf_token %}<button class="btn btn-outline-danger" type="submit">Hapus template</button>
+  </form>
+  {% endif %}
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead class="table-light"><tr><th>Kategori</th><th>Seksi</th><th>Uraian</th><th class="text-end">Volume</th><th>Satuan</th><th class="text-end">Harga satuan</th><th class="text-end">Jumlah</th><th>Keterangan</th></tr></thead>
+      <tbody>
+      {% for i in items %}
+        <tr><td>{{ i.kategori.nama }}</td><td>{{ i.seksi|default:"-" }}</td><td>{{ i.uraian }}</td>
+          <td class="text-end">{{ i.volume|floatformat:"-2" }}</td><td>{{ i.satuan }}</td>
+          <td class="text-end">{{ i.harga_satuan|rupiah }}</td><td class="text-end">{{ i.jumlah|rupiah }}</td><td class="small">{{ i.keterangan }}</td></tr>
+      {% endfor %}
+      </tbody>
+      <tfoot><tr class="fw-semibold"><td colspan="6" class="text-end">Perkiraan total</td><td class="text-end">{{ t.total|rupiah }}</td><td></td></tr></tfoot>
+    </table>
+  </div>
+</div>
+<p class="small text-muted mt-2">Harga di template adalah harga saat dibuat. Setelah dipakai, sesuaikan dengan harga terbaru.</p>
+{% endblock %}

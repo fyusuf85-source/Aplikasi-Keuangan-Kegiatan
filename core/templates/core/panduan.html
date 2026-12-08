@@ -1,0 +1,107 @@
+{% extends "core/base.html" %}
+{% block judul %}Panduan Penggunaan{% endblock %}
+{% block isi %}
+<style>
+  @media print { .sidebar, .topbar, .no-print { display: none !important; }
+    .accordion-collapse { display: block !important; height: auto !important; }
+    .accordion-button::after { display: none; } }
+  .langkah li { margin-bottom: .35rem; }
+</style>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h1 class="h4 mb-0">Panduan Penggunaan</h1>
+    <div class="text-muted small">Langkah singkat untuk setiap peran. Bagian untuk peran Anda ada di paling atas.</div>
+  </div>
+  <button class="btn btn-outline-secondary btn-sm no-print" onclick="window.print()">Cetak</button>
+</div>
+
+<div class="accordion" id="acc">
+{% for p in urutan %}
+  <div class="accordion-item">
+    <h2 class="accordion-header">
+      <button class="accordion-button {% if not forloop.first %}collapsed{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#p-{{ p }}">
+        {% if p == 'panitia' %}Panitia / Ketua Panitia
+        {% elif p == 'bendahara' %}Bendahara Kegiatan
+        {% elif p == 'keuangan' %}Bagian Keuangan
+        {% elif p == 'pimpinan' %}Pimpinan
+        {% else %}Administrator{% endif %}
+        {% if p == peran_saya %}<span class="badge text-bg-success ms-2">peran Anda</span>{% endif %}
+      </button>
+    </h2>
+    <div id="p-{{ p }}" class="accordion-collapse collapse {% if forloop.first %}show{% endif %}" data-bs-parent="#acc">
+      <div class="accordion-body">
+
+{% if p == 'panitia' %}
+<p class="text-muted">Panitia menyusun rencana anggaran (RAB). Ketua Panitia juga menyetujui pengeluaran dan pencairan dana.</p>
+<h3 class="h6">Menyusun RAB</h3>
+<ol class="langkah">
+  <li>Buka <b>Kegiatan, RAB &amp; Dana</b>, lalu buat kegiatan baru (nama, tanggal, ketua panitia).</li>
+  <li>Buka kegiatan itu, lalu klik <b>Isi / Ubah Rincian</b>. Isi tiap item: kategori, seksi, uraian, jumlah, satuan, harga, dan keterangan.</li>
+  <li>Pilih <b>kategori</b> sesuai cakupannya (kode akun 5.01 sampai 5.08) dan <b>seksi</b> dari daftar baku. Pedoman lengkap ada di kotak "Pedoman penyusunan RAB" pada halaman rincian.</li>
+  <li>Kalau perlu dana cadangan, isi persen <b>dana tak terduga</b> di bagian catatan (0 sampai 20%). Baris cadangan dibuat otomatis.</li>
+  <li>Kegiatan serupa pernah ada? Pakai <b>Salin RAB</b> supaya tidak mengetik ulang.</li>
+  <li>Unggah penawaran harga atau proposal lewat <b>Unggah lampiran</b>. Ini hanya bisa selama RAB belum diajukan.</li>
+  <li>Klik <b>Ajukan</b>. RAB lalu diperiksa Bagian Keuangan dan disetujui Pimpinan.</li>
+</ol>
+<p class="small text-muted">Kalau RAB dikembalikan, perbaiki sesuai catatan lalu ajukan lagi. Perubahan setelah disetujui menjadi versi baru dan harus disetujui lagi.</p>
+<h3 class="h6">Khusus Ketua Panitia</h3>
+<ul class="langkah">
+  <li>Buka <b>Notifikasi</b> (lonceng). Permintaan <b>pencairan dana</b> dan <b>pengeluaran</b> dari bendahara menunggu persetujuan Anda.</li>
+  <li>Periksa nominal dan bukti, lalu <b>Setujui</b> atau <b>Kembalikan</b> dengan alasan.</li>
+  <li>Pengeluaran yang melebihi anggaran otomatis diteruskan ke Pimpinan.</li>
+</ul>
+
+{% elif p == 'bendahara' %}
+<p class="text-muted">Bendahara Kegiatan adalah anggota panitia yang ditunjuk memegang uang kegiatan. Penunjukan dilakukan di daftar anggota panitia pada kegiatan.</p>
+<ol class="langkah">
+  <li><b>Minta dana:</b> setelah RAB disetujui, buka <b>Pencairan Dana</b> dan klik <b>Tambah</b>. Isi nominal sesuai kebutuhan tahap itu, lalu ajukan. Alurnya: Ketua Panitia, lalu Bagian Keuangan mencairkan.</li>
+  <li><b>Catat belanja:</b> buka <b>Pengeluaran</b>, klik <b>Tambah</b>, isi data, <b>unggah foto nota</b>, lalu ajukan ke Ketua Panitia. Belanja tidak bisa melebihi dana yang sudah cair.</li>
+  <li><b>Uang muka:</b> kalau ada pembayaran di muka, buka <b>Uang Muka</b>. Cetak <b>Kwitansi</b> untuk penerima. Laporkan penggunaannya dalam <b>7 hari</b>.</li>
+  <li><b>Kwitansi pengeluaran:</b> di halaman pengeluaran, klik <b>Cetak bukti pengeluaran</b>.</li>
+  <li><b>Setelah kegiatan selesai:</b> buka <b>LPJ</b> lalu <b>Buat LPJ</b>. Pastikan semua nota sudah diunggah.</li>
+</ol>
+<div class="alert alert-info small mb-0">Tips: potret nota langsung dari HP saat membayar, lalu unggah saat itu juga supaya tidak hilang.</div>
+
+{% elif p == 'keuangan' %}
+<p class="text-muted">Bagian Keuangan memeriksa RAB, mencairkan dana, mengelola kas dan rekening, serta mengawasi laporan.</p>
+<ol class="langkah">
+  <li><b>Periksa RAB:</b> buka notifikasi, lalu cek rincian dan lampiran. Gunakan <b>Bandingkan dengan versi sebelumnya</b> kalau ini revisi. Teruskan ke Pimpinan atau kembalikan dengan catatan.</li>
+  <li><b>Cairkan dana:</b> buka <b>Pencairan Dana</b>, lalu cek permintaan yang sudah disetujui Ketua. Setelah uang diserahkan ke bendahara kegiatan, tandai <b>sudah dicairkan</b>. Saldo kas baru berkurang saat belanjanya dicatat dan disetujui.</li>
+  <li><b>Penerimaan:</b> catat dana masuk dari tiap sumber dana di <b>Penerimaan</b>, lengkap dengan buktinya.</li>
+  <li><b>Kas &amp; Mutasi:</b> pantau saldo. Pindah dana antar kas lewat <b>Transfer</b>.</li>
+  <li><b>Kontrol Anggaran:</b> lihat kegiatan yang hampir atau sudah melewati anggaran (peringatan 80% dan 100%).</li>
+  <li><b>LPJ:</b> periksa laporan pertanggungjawaban dan tindak lanjuti sisa dana.</li>
+  <li><b>Laporan:</b> unduh PDF atau Excel untuk bulanan, per kegiatan, per sumber dana, dan lainnya.</li>
+  <li><b>Menjelang akhir tahun:</b> buka <b>Tutup Buku</b> untuk melihat apa saja yang belum selesai di tahun itu (kegiatan, LPJ, uang muka, transaksi menunggu), lalu unduh <b>Rekap PDF</b>. Penutupan dilakukan Pimpinan.</li>
+</ol>
+
+{% elif p == 'pimpinan' %}
+<p class="text-muted">Pimpinan menyetujui RAB dan hal-hal yang di luar batas, serta mengawasi keuangan seluruh kegiatan.</p>
+<ol class="langkah">
+  <li>Buka <b>Notifikasi</b>. Yang menunggu Anda: RAB baru atau revisi, pengeluaran yang melebihi anggaran, LPJ, dan penggunaan sisa dana.</li>
+  <li>Untuk RAB: baca rincian, keterangan, dan lampiran. Klik <b>Unduh PDF Resmi</b> bila ingin membaca di kertas. Lalu <b>Setujui</b> atau <b>Kembalikan</b> dengan catatan.</li>
+  <li>Untuk pengeluaran yang melebihi anggaran: periksa alasan dan bukti sebelum menyetujui.</li>
+  <li><b>Tutup Buku:</b> setelah semua kegiatan satu tahun selesai, buka menu <b>Tutup Buku</b>, pilih tahun, periksa rekapnya, unduh PDF sebagai arsip, lalu klik <b>Tutup buku</b>. Semua kegiatan tahun itu terkunci. Jika ada koreksi yang benar-benar perlu, buku bisa <b>dibuka kembali</b> dengan alasan tertulis (tercatat di Log Aktivitas).</li>
+  <li><b>Beranda</b> menampilkan ringkasan dana dan grafik. <b>Kontrol Anggaran</b> menunjukkan kegiatan yang perlu perhatian.</li>
+  <li><b>Laporan</b> dan <b>Arsip Dokumen</b> berisi seluruh riwayat untuk bahan evaluasi.</li>
+</ol>
+
+{% else %}
+<p class="text-muted">Administrator mengatur data dasar dan akun. Administrator tidak otomatis menyetujui uang.</p>
+<ol class="langkah">
+  <li><b>Pengguna:</b> tambah akun untuk setiap orang (satu orang satu akun) dan pilih perannya. Nonaktifkan akun orang yang sudah tidak bertugas, jangan dihapus.</li>
+  <li><b>Data Master:</b> kelola Sumber Dana, Kategori Belanja (kode akun baku), Seksi Kegiatan, Kas &amp; Rekening, Jenis Kegiatan, dan Unit/Bidang.</li>
+  <li><b>Kop &amp; Logo:</b> unggah logo dan kop resmi supaya PDF tampil resmi.</li>
+  <li><b>Hak Akses:</b> atur siapa boleh melakukan apa. Ubah dengan hati-hati. Menu Tutup Buku hanya muncul bagi yang punya izin "Lihat tutup buku" (Bagian Keuangan) atau "Tutup & buka kembali buku" (Pimpinan). Administrator bisa menambahkan izin lihat bila perlu.</li>
+  <li><b>Log Aktivitas:</b> riwayat siapa mengubah apa dan kapan. Periksa kalau ada yang janggal.</li>
+  <li><b>Akun terkunci:</b> setelah beberapa kali salah kata sandi, akun terkunci sementara. Tunggu beberapa menit atau reset kata sandinya lewat <b>Pengguna</b>.</li>
+  <li><b>Cadangan:</b> pastikan cadangan server berjalan dan disalin ke tempat lain secara berkala.</li>
+</ol>
+{% endif %}
+
+      </div>
+    </div>
+  </div>
+{% endfor %}
+</div>
+{% endblock %}

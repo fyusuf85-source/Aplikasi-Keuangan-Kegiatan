@@ -1,0 +1,126 @@
+{% extends "core/base.html" %}
+{% load tampilan %}
+{% block judul %}{{ k.kode }}{% endblock %}
+{% block isi %}
+{% if k.tahun_ditutup %}<div class="alert alert-dark py-2">Buku tahun anggaran {{ k.tahun_anggaran }} sudah <b>ditutup</b>. Kegiatan ini terkunci dan tidak dapat diubah.</div>{% endif %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <div class="text-muted small">{{ k.kode }}</div>
+    <h1 class="h4 mb-1">{{ k.nama }}</h1>
+    <span class="badge text-bg-{{ k.status|warna }}">{{ k.get_status_display }}</span>
+    {% if k.terkunci %}<span class="badge text-bg-dark">Terkunci</span>{% endif %}
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-success" href="{% url 'pendanaan' k.pk %}">Sumber Dana</a>
+    <a class="btn btn-outline-success" href="{% url 'penerimaan_list' k.pk %}">Penerimaan</a>
+    <a class="btn btn-outline-success" href="{% url 'pengeluaran_list' k.pk %}">Pengeluaran</a>
+    <a class="btn btn-outline-primary" href="{% url 'kontrol_kegiatan' k.pk %}">Kontrol Anggaran</a>
+    <a class="btn btn-outline-primary" href="{% url 'pencairan_list' k.pk %}">Pencairan Dana</a>
+    <a class="btn btn-outline-primary" href="{% url 'uang_muka_list' k.pk %}">Uang Muka</a>
+    <a class="btn btn-outline-dark" href="{% url 'lpj_detail' k.pk %}">LPJ</a>
+    <a class="btn btn-outline-secondary" href="{% url 'arsip_list' %}?kegiatan={{ k.pk }}">Dokumen</a>
+    {% if bisa_kelola %}<a class="btn btn-outline-primary" href="{% url 'kegiatan_ubah' k.pk %}">Ubah Kegiatan</a>{% endif %}
+    {% if bisa_buat_rab %}
+      <form method="post" action="{% url 'rab_buat' k.pk %}" {% if not pertama_kali %}onsubmit="return confirm('Buat versi RAB baru sebagai salinan versi terakhir?');"{% endif %}>
+        {% csrf_token %}
+        <button class="btn btn-success" type="submit">{% if pertama_kali %}Buat RAB{% else %}Buat Revisi RAB (versi baru){% endif %}</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header fw-semibold">Identitas kegiatan</div>
+      <dl class="row mb-0 p-3">
+        <dt class="col-5">Jenis</dt><dd class="col-7">{{ k.jenis.nama }}</dd>
+        <dt class="col-5">Unit/bidang</dt><dd class="col-7">{{ k.unit.nama|default:"—" }}</dd>
+        <dt class="col-5">Ketua panitia</dt><dd class="col-7">{{ k.ketua.nama_tampil }}</dd>
+        <dt class="col-5">Penanggung jawab</dt><dd class="col-7">{{ k.penanggung_jawab|default:"—" }}</dd>
+        <dt class="col-5">Tanggal</dt><dd class="col-7">{{ k.tanggal_mulai|date:"d-m-Y" }} s.d. {{ k.tanggal_selesai|date:"d-m-Y" }}</dd>
+        <dt class="col-5">Lokasi</dt><dd class="col-7">{{ k.lokasi|default:"—" }}</dd>
+        <dt class="col-5">Tahun anggaran</dt><dd class="col-7">{{ k.tahun_anggaran }}</dd>
+        <dt class="col-5">Deskripsi</dt><dd class="col-7">{{ k.deskripsi|default:"—"|linebreaksbr }}</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header fw-semibold">Panitia</div>
+      <ul class="list-group list-group-flush">
+        <li class="list-group-item"><strong>{{ k.ketua.nama_tampil }}</strong> <span class="badge text-bg-light border">Ketua</span></li>
+        {% for a in panitia %}
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span>{{ a.pengguna.nama_tampil }}{% if a.jabatan_panitia %} <span class="badge text-bg-light border">{{ a.jabatan_panitia }}</span>{% endif %}{% if a.bendahara %} <span class="badge text-bg-success">Bendahara kegiatan</span>{% endif %}</span>
+            {% if bisa_kelola %}
+              <span class="d-flex gap-1">
+              <form method="post" action="{% url 'panitia_bendahara' k.pk a.pk %}">
+                {% csrf_token %}<button class="btn btn-sm btn-outline-success" type="submit">{% if a.bendahara %}Cabut bendahara{% else %}Jadikan bendahara{% endif %}</button>
+              </form>
+              <form method="post" action="{% url 'panitia_hapus' k.pk a.pk %}" onsubmit="return confirm('Keluarkan anggota ini dari kegiatan?');">
+                {% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit">Keluarkan</button>
+              </form>
+              </span>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+      {% if form_anggota %}
+      <div class="card-body border-top">
+        <form method="post" action="{% url 'panitia_tambah' k.pk %}" class="row g-2">
+          {% csrf_token %}
+          <div class="col-12 col-md-5">{{ form_anggota.pengguna }}</div>
+          <div class="col-8 col-md-4">{{ form_anggota.jabatan_panitia }}</div>
+          <div class="col-12 form-check ms-2">{{ form_anggota.bendahara }} <label class="form-check-label" for="{{ form_anggota.bendahara.id_for_label }}">Jadikan Bendahara Kegiatan (pengaju pencairan dana)</label></div>
+          <div class="col-4 col-md-3"><button class="btn btn-outline-success w-100" type="submit">Tambah</button></div>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header fw-semibold">Rencana Anggaran Biaya (RAB)</div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light"><tr><th>Versi</th><th>Status</th><th class="text-end">Total</th><th>Dibuat oleh</th><th>Disetujui</th><th></th></tr></thead>
+          <tbody>
+          {% for r in daftar_rab %}
+            <tr>
+              <td>v{{ r.versi }}</td>
+              <td><span class="badge text-bg-{{ r.status|warna }}">{{ r.get_status_display }}</span></td>
+              <td class="text-end">{{ r.total|rupiah }}</td>
+              <td>{{ r.dibuat_oleh.nama_tampil }}</td>
+              <td>{% if r.disetujui_pada %}{{ r.disetujui_pada|date:"d-m-Y" }}{% else %}—{% endif %}</td>
+              <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'rab_detail' r.pk %}">Buka</a></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="text-center text-muted py-4">Belum ada RAB untuk kegiatan ini.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header fw-semibold">Riwayat persetujuan</div>
+      <ul class="list-group list-group-flush">
+        {% for h in riwayat %}
+          <li class="list-group-item small">
+            <span class="text-muted">{{ h.waktu|date:"d-m-Y H:i" }}</span> ·
+            <strong>{{ h.nama_pengguna|default:"—" }}</strong> · {{ h.keterangan_objek }} · {{ h.aksi }}
+            {% if h.alasan %}<div class="text-muted">“{{ h.alasan }}”</div>{% endif %}
+          </li>
+        {% empty %}
+          <li class="list-group-item text-muted small">Belum ada riwayat.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

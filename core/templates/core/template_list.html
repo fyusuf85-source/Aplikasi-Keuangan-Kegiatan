@@ -1,0 +1,31 @@
+{% extends "core/base.html" %}
+{% load tampilan %}
+{% block judul %}Template RAB{% endblock %}
+{% block isi %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+  <h1 class="h4 mb-0">Template RAB</h1>
+</div>
+<p class="text-muted">Contoh rincian RAB untuk kegiatan yang berulang. Template dibuat dari RAB yang sudah ada: buka RAB, lalu klik <b>Simpan sebagai template</b>. Untuk memakainya, buka <b>Isi / Ubah Rincian</b> pada RAB kegiatan baru.</p>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light"><tr><th>Nama</th><th>Jenis</th><th class="text-end">Item</th><th class="text-end">Perkiraan total</th><th>Dibuat</th><th></th></tr></thead>
+      <tbody>
+      {% for t in daftar %}
+        <tr>
+          <td><a class="fw-semibold text-decoration-none" href="{% url 'template_detail' t.pk %}">{{ t.nama }}</a>
+            {% if t.deskripsi %}<div class="small text-muted">{{ t.deskripsi }}</div>{% endif %}</td>
+          <td>{{ t.jenis.nama|default:"Umum" }}</td>
+          <td class="text-end">{{ t.items.all|length }}</td>
+          <td class="text-end">{{ t.total|rupiah }}</td>
+          <td class="small">{{ t.dibuat|date:"d-m-Y" }}<br><span class="text-muted">{{ t.dibuat_oleh.nama_tampil|default:"-" }}</span></td>
+          <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{% url 'template_detail' t.pk %}">Lihat</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="text-muted text-center py-4">Belum ada template.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

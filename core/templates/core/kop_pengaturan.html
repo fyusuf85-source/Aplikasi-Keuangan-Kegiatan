@@ -1,0 +1,18 @@
+{% extends "core/base.html" %}
+{% block judul %}Kop &amp; Logo{% endblock %}
+{% block isi %}
+<h1 class="h4 mb-1">Kop Surat &amp; Logo</h1>
+<p class="text-muted">Dipakai pada kepala PDF dan Excel (laporan dan LPJ). Perubahan berlaku untuk berkas yang diunduh sesudahnya.</p>
+<div class="card" style="max-width:760px"><div class="card-body">
+  {% if kop.logo %}
+    <div class="mb-3"><div class="small text-muted mb-1">Logo saat ini</div>
+      <img src="{% url 'kop_logo' %}" alt="Logo" style="max-height:90px"></div>
+  {% endif %}
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    {% include "core/_form_fields.html" with form=form %}
+    <button class="btn btn-success" type="submit">Simpan</button>
+  </form>
+</div></div>
+<p class="small text-muted mt-2">Baris 1 tampil besar dan tebal; baris 2–4 tampil kecil di bawahnya. Baris kosong tidak ditampilkan.</p>
+{% endblock %}

@@ -1,0 +1,131 @@
+{% extends "core/base.html" %}
+{% load tampilan %}
+{% block judul %}Rincian RAB {{ k.kode }} v{{ rab.versi }}{% endblock %}
+{% block isi %}
+<a class="small text-decoration-none" href="{% url 'rab_detail' rab.pk %}">← Kembali ke RAB v{{ rab.versi }}</a>
+<h1 class="h4 mb-1 mt-1">Rincian RAB — {{ k.nama }}</h1>
+<p class="text-muted">{{ k.kode }} · versi {{ rab.versi }}. Isi kebutuhan per kategori. Jumlah dan total dihitung otomatis; angka resmi dihitung ulang oleh server saat disimpan.</p>
+
+<details class="mb-3" style="max-width:820px">
+  <summary class="small text-success fw-semibold" style="cursor:pointer">Pedoman penyusunan RAB (baku)</summary>
+  <ul class="small mt-2 mb-0">
+    <li>Pilih <b>kategori</b> sesuai cakupannya (kode akun tampil di dropdown). Belanja yang tidak cocok di mana pun baru masuk <b>Lain-lain</b>, dan wajib diberi keterangan jelas.</li>
+    <li>Pilih <b>seksi</b> dari daftar baku supaya laporan per seksi bisa dibandingkan antar kegiatan.</li>
+    <li>Tulis <b>uraian</b> yang spesifik (mis. "Nasi kotak makan siang"), bukan "konsumsi".</li>
+    <li>Isi <b>keterangan</b> dasar hitungnya (mis. "2 hari x 50 orang") agar pemeriksa mudah menelusuri.</li>
+    <li>Pakai <b>satuan</b> yang lazim dari daftar saran; harga satuan dalam rupiah penuh tanpa titik.</li>
+    <li>Lampirkan <b>penawaran harga</b> untuk pengeluaran besar. Cadangan kebutuhan tak terduga diatur lewat persen di bawah, bukan dimasukkan ke item biasa.</li>
+  </ul>
+</details>
+
+{% if template_rab %}
+<div class="card mb-3" style="max-width:820px">
+  <div class="card-body">
+    <form method="post" action="{% url 'rab_pakai_template' rab.pk %}" class="row g-2 align-items-end"
+          onsubmit="return confirm('Seluruh item template yang dipilih akan DITAMBAHKAN ke RAB ini. Lanjutkan?');">
+      {% csrf_token %}
+      <div class="col-md-8"><label class="form-label mb-0 small">Pakai template RAB (mis. wisuda, pengajian akbar)</label>
+        <select class="form-select" name="template" required>
+          <option value="">— pilih template —</option>
+          {% for t in template_rab %}<option value="{{ t.pk }}">{{ t.nama }} ({{ t.items.all|length }} item, {{ t.total|rupiah }})</option>{% endfor %}
+        </select></div>
+      <div class="col-md-4"><button class="btn btn-outline-success w-100" type="submit">Pakai template</button></div>
+      <div class="form-text">Simpan dulu perubahan di bawah sebelum memakai template. Setelah itu sesuaikan volume dan harga dengan kegiatan ini.</div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% if sumber_salin %}
+<div class="card mb-3" style="max-width:820px">
+  <div class="card-body">
+    <form method="post" action="{% url 'rab_salin' rab.pk %}" class="row g-2 align-items-end"
+          onsubmit="return confirm('Seluruh item RAB yang dipilih akan DITAMBAHKAN ke RAB ini. Lanjutkan?');">
+      {% csrf_token %}
+      <div class="col-md-8"><label class="form-label mb-0 small">Salin rincian dari RAB kegiatan lain (mis. kegiatan tahun lalu)</label>
+        <select class="form-select" name="sumber" required>
+          <option value="">— pilih RAB —</option>
+          {% for r in sumber_salin %}<option value="{{ r.pk }}">{{ r.kegiatan.kode }} · {{ r.kegiatan.nama }} (v{{ r.versi }}, {{ r.total }})</option>{% endfor %}
+        </select></div>
+      <div class="col-md-4"><button class="btn btn-outline-success w-100" type="submit">Salin item</button></div>
+      <div class="form-text">Simpan dulu perubahan di bawah sebelum menyalin. Setelah disalin, sesuaikan volume dan harga.</div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  {{ formset.management_form }}
+  {% if formset.non_form_errors %}<div class="alert alert-danger">{{ formset.non_form_errors }}</div>{% endif %}
+  <datalist id="daftar-seksi">{% for s in daftar_seksi %}<option value="{{ s }}">{% endfor %}</datalist>
+  <datalist id="daftar-satuan">{% for s in daftar_satuan %}<option value="{{ s }}">{% endfor %}</datalist>
+
+  <div class="card mb-3">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead class="table-light">
+          <tr><th>Kategori</th><th>Seksi/bidang</th><th>Uraian kebutuhan</th><th>Volume</th><th>Satuan</th><th>Harga satuan (Rp)</th><th>Keterangan</th><th class="text-end">Jumlah</th><th></th></tr>
+        </thead>
+        <tbody id="badan">
+          {% for f in formset %}{% include "core/_baris_rab.html" %}{% endfor %}
+        </tbody>
+        <tfoot>
+          <tr class="table-light"><th colspan="7" class="text-end">Subtotal rincian (perkiraan tampilan)</th><th class="text-end" id="total-rab">Rp0</th><th></th></tr>
+        </tfoot>
+      </table>
+    </div>
+    <div class="card-body border-top">
+      <button type="button" class="btn btn-outline-success" id="tambah">+ Tambah baris</button>
+    </div>
+  </div>
+
+  <template id="baris-kosong">{% include "core/_baris_rab.html" with f=formset.empty_form %}</template>
+
+  <div class="card mb-3" style="max-width:720px">
+    <div class="card-body">
+      {% for field in form_catatan %}
+        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<div class="form-text mb-2">{{ field.help_text }}</div>{% endif %}
+      {% endfor %}
+    </div>
+  </div>
+
+  <button class="btn btn-success" type="submit">Simpan rincian</button>
+  <a class="btn btn-outline-secondary" href="{% url 'rab_detail' rab.pk %}">Batal</a>
+  <p class="small text-muted mt-2">Setelah disimpan, kembali ke halaman RAB lalu klik <strong>Ajukan untuk diperiksa</strong> jika sudah lengkap.</p>
+</form>
+
+<script>
+(function () {
+  var badan = document.getElementById('badan');
+  var total = document.getElementById('total-rab');
+  var tf = document.getElementById('id_items-TOTAL_FORMS');
+  function rp(n) { return 'Rp' + Math.round(n).toLocaleString('id-ID'); }
+  function hitung() {
+    var t = 0;
+    badan.querySelectorAll('tr.baris').forEach(function (tr) {
+      var hapus = tr.querySelector('input[name$="-DELETE"]');
+      var v = parseFloat(tr.querySelector('input[name$="-volume"]').value) || 0;
+      var h = parseFloat(tr.querySelector('input[name$="-harga_satuan"]').value) || 0;
+      var j = Math.round(v * h);
+      tr.querySelector('.jumlah').textContent = rp(j);
+      if (hapus && hapus.checked) { tr.classList.add('d-none'); } else { t += j; }
+    });
+    total.textContent = rp(t);
+  }
+  badan.addEventListener('input', hitung);
+  badan.addEventListener('change', hitung);
+  document.getElementById('tambah').addEventListener('click', function () {
+    var i = parseInt(tf.value, 10);
+    var html = document.getElementById('baris-kosong').innerHTML.replace(/__prefix__/g, i);
+    badan.insertAdjacentHTML('beforeend', html);
+    tf.value = i + 1;
+    hitung();
+  });
+  if (!badan.querySelector('tr.baris')) { document.getElementById('tambah').click(); }
+  hitung();
+})();
+</script>
+{% endblock %}

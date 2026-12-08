@@ -1,0 +1,25 @@
+{% extends "core/base.html" %}
+{% block judul %}Laporan{% endblock %}
+{% block isi %}
+<h1 class="h4 mb-1">Laporan Keuangan</h1>
+<p class="text-muted">Pilih jenis laporan. Setiap laporan dapat difilter, dipratinjau, lalu diunduh sebagai PDF atau Excel. Data dibatasi sesuai kegiatan yang boleh Anda akses.</p>
+<div class="row g-3">
+  {% for kode, j in jenis.items %}
+  <div class="col-md-6 col-xl-4">
+    <a href="{% url 'laporan_tampil' kode %}" class="card h-100 text-decoration-none border-success">
+      <div class="card-body">
+        <div class="fw-semibold text-success">{{ j.judul }}</div>
+        <div class="small text-body-secondary mt-1">{{ j.ket }}</div>
+        <div class="small text-muted mt-2">Filter: {{ j.filter }}</div>
+      </div>
+    </a>
+  </div>
+  {% endfor %}
+  <div class="col-md-6 col-xl-4">
+    <div class="card h-100 bg-light"><div class="card-body">
+      <div class="fw-semibold text-secondary">Laporan Pertanggungjawaban (LPJ)</div>
+      <div class="small text-muted mt-1">Tersedia pada Tahap 6B (LPJ, tindak lanjut sisa dana, arsip).</div>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

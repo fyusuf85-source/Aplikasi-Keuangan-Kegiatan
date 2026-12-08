@@ -1,0 +1,98 @@
+{% extends "core/base.html" %}
+{% load tampilan %}
+{% block judul %}{{ um.nomor }}{% endblock %}
+{% block isi %}
+<a class="small text-decoration-none" href="{% url 'uang_muka_list' k.pk %}">← Uang muka {{ k.kode }}</a>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3 mt-1">
+  <div>
+    <h1 class="h4 mb-1">{{ um.nomor }}</h1>
+    <span class="badge text-bg-{{ um.status|warna }} fs-6">{{ um.get_status_display }}</span>
+    {% if um.terlambat %}<span class="badge text-bg-danger fs-6">Lewat batas lapor</span>{% endif %}
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {% if bisa_edit %}<a class="btn btn-primary" href="{% url 'uang_muka_ubah' um.pk %}">Ubah</a>{% endif %}
+    {% if um.status != 'draft' and um.status != 'diajukan' and um.status != 'dikembalikan' %}<a class="btn btn-outline-danger" href="{% url 'uang_muka_kwitansi' um.pk %}">Kwitansi penerimaan (PDF)</a>{% endif %}
+    {% if um.status == 'dilaporkan' or um.status == 'selesai' %}<a class="btn btn-outline-danger" href="{% url 'uang_muka_laporan' um.pk %}">Laporan (PDF)</a>{% endif %}
+  </div>
+</div>
+{% if um.status == 'dikembalikan' or um.alasan and um.status == 'diserahkan' %}<div class="alert alert-warning"><strong>Dikembalikan:</strong> {{ um.alasan }}</div>{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card mb-3"><div class="card-body">
+      <dl class="row mb-0">
+        <dt class="col-sm-4">Kegiatan</dt><dd class="col-sm-8">{{ k.kode }} · {{ k.nama }}</dd>
+        <dt class="col-sm-4">Penerima</dt><dd class="col-sm-8">{{ um.penerima_nama }}{% if um.penerima_keterangan %} ({{ um.penerima_keterangan }}){% endif %}</dd>
+        <dt class="col-sm-4">Nominal</dt><dd class="col-sm-8 fs-5 fw-semibold">{{ um.nominal|rupiah }}</dd>
+        <dt class="col-sm-4">Keperluan</dt><dd class="col-sm-8">{{ um.keperluan|linebreaksbr }}</dd>
+        <dt class="col-sm-4">Bendahara</dt><dd class="col-sm-8">{{ um.dibuat_oleh.nama_tampil }}</dd>
+        {% if um.tanggal_serah %}<dt class="col-sm-4">Diserahkan</dt><dd class="col-sm-8">{{ um.tanggal_serah|date:"d-m-Y" }} · batas lapor {{ um.batas_lapor|date:"d-m-Y" }}</dd>{% endif %}
+        {% if um.status == 'dilaporkan' or um.status == 'selesai' %}
+        <dt class="col-sm-4">Penyelesaian</dt><dd class="col-sm-8">Belanja terbukti {{ um.realisasi|rupiah }}
+          {% if um.sisa_dikembalikan %}· sisa {{ um.sisa_dikembalikan|rupiah }} dikembalikan{% endif %}
+          {% if um.kekurangan_dibayar %}· kekurangan {{ um.kekurangan_dibayar|rupiah }} dibayarkan{% endif %}
+          {% if um.catatan_laporan %}<div class="text-muted small">{{ um.catatan_laporan }}</div>{% endif %}</dd>
+        {% endif %}
+      </dl>
+    </div></div>
+
+    {% if um.status == 'diserahkan' or um.status == 'dilaporkan' or um.status == 'selesai' %}
+    <div class="card mb-3">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">Belanja dari uang muka ini</span>
+        {% if bisa_belanja %}<a class="btn btn-sm btn-success" href="{% url 'pengeluaran_baru' k.pk %}">+ Catat belanja (pilih uang muka ini)</a>{% endif %}
+      </div>
+      <div class="table-responsive"><table class="table table-sm mb-0">
+        <thead class="table-light"><tr><th>Nomor</th><th>Uraian</th><th class="text-end">Jumlah</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for x in belanja %}<tr><td><a class="text-decoration-none" href="{% url 'pengeluaran_detail' x.pk %}">{{ x.nomor_bukti }}</a></td><td>{{ x.uraian }}</td><td class="text-end">{{ x.nominal|rupiah }}</td><td><span class="badge text-bg-{{ x.status|warna }}">{{ x.get_status_display }}</span></td></tr>
+        {% empty %}<tr><td colspan="4" class="text-center text-muted py-2">Belum ada belanja.</td></tr>{% endfor %}
+        </tbody>
+        <tfoot><tr class="table-light"><th colspan="2" class="text-end">Total belanja disetujui</th><th class="text-end">{{ total|rupiah }}</th><th></th></tr>
+        <tr><th colspan="2" class="text-end">Selisih terhadap uang muka</th><th class="text-end {% if selisih < 0 %}text-danger{% endif %}">{{ selisih|rupiah }}</th><th>{% if selisih > 0 %}sisa{% elif selisih < 0 %}kurang{% endif %}</th></tr></tfoot>
+      </table></div>
+    </div>
+    {% endif %}
+
+    {% if masalah %}<div class="alert alert-warning"><strong>Perhatian:</strong><ul class="mb-0">{% for m in masalah %}<li>{{ m }}</li>{% endfor %}</ul></div>{% endif %}
+  </div>
+
+  <div class="col-lg-4">
+    {% if aksi %}
+    <div class="card mb-3 border-success">
+      <div class="card-header fw-semibold">Tindakan Anda</div>
+      <div class="card-body">
+        <form method="post" action="{% url 'uang_muka_aksi' um.pk %}">
+          {% csrf_token %}
+          {% if perlu_konfirmasi %}
+            <div class="small mb-2">Belanja disetujui: <strong>{{ total|rupiah }}</strong> · selisih: <strong>{{ selisih|rupiah }}</strong>{% if n_belum %} <span class="text-danger">({{ n_belum }} belanja belum final)</span>{% endif %}</div>
+            {% if selisih != 0 %}
+            <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="konfirmasi" value="1" id="konf">
+              <label class="form-check-label small" for="konf">{% if selisih > 0 %}Sisa {{ selisih|rupiah }} sudah dikembalikan kepada Bendahara Kegiatan{% else %}Kekurangan sudah dibayarkan kepada penerima{% endif %}</label></div>
+            {% endif %}
+            <input class="form-control form-control-sm mb-2" type="date" name="tanggal" value="{{ hari_ini }}" title="Tanggal penyelesaian">
+            <input class="form-control form-control-sm mb-2" name="catatan" maxlength="250" placeholder="Catatan laporan (opsional)">
+          {% endif %}
+          <textarea class="form-control mb-2" name="alasan" rows="2" placeholder="Alasan (wajib untuk Kembalikan)"></textarea>
+          <div class="d-grid gap-2">
+            {% for a in aksi %}
+              <button name="aksi" value="{{ a.kode }}" class="btn btn-{{ a.gaya }}" type="submit"
+                {% if not a.wajib %}onclick="return confirm('{{ a.label }}? Tindakan ini tercatat.');"{% endif %}>{{ a.label }}</button>
+            {% endfor %}
+          </div>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+    <div class="card">
+      <div class="card-header fw-semibold">Riwayat</div>
+      <ul class="list-group list-group-flush">
+        {% for h in riwayat %}
+          <li class="list-group-item small"><span class="text-muted">{{ h.waktu|date:"d-m-Y H:i" }}</span> · <strong>{{ h.nama_pengguna|default:"—" }}</strong> · {{ h.aksi }}
+            {% if h.alasan %}<div class="text-muted">“{{ h.alasan }}”</div>{% endif %}</li>
+        {% empty %}<li class="list-group-item text-muted small">Belum ada riwayat.</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

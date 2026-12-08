@@ -1,0 +1,61 @@
+{% extends "core/base.html" %}
+{% block judul %}Susun LPJ {{ k.kode }}{% endblock %}
+{% block isi %}
+<a class="small text-decoration-none" href="{% url 'lpj_detail' k.pk %}">← Kembali ke LPJ</a>
+<h1 class="h4 mb-1 mt-1">Susun LPJ</h1>
+<p class="text-muted">{{ k.kode }} · {{ k.nama }}</p>
+{% if lpj.status == 'dikembalikan' and lpj.alasan %}<div class="alert alert-warning"><strong>Dikembalikan:</strong> {{ lpj.alasan }}</div>{% endif %}
+
+<form method="post">
+  {% csrf_token %}
+  <div class="card mb-3" style="max-width:900px">
+    <div class="card-header fw-semibold">Ringkasan pelaksanaan kegiatan</div>
+    <div class="card-body">
+      <textarea class="form-control" name="ringkasan" rows="6" placeholder="Tuliskan ringkasan pelaksanaan: tujuan, waktu, peserta, hasil, kendala, dan catatan penting.">{{ ringkasan }}</textarea>
+    </div>
+  </div>
+
+  <h2 class="h5 mt-4">Tindak lanjut sisa dana</h2>
+  <p class="text-muted small">Seluruh sisa dana tiap sumber harus ditindaklanjuti (jumlah semua baris sama dengan sisa dana). Kosongkan nominal pada baris yang tidak dipakai. Jika sisa dana Rp 0, tidak perlu mengisi apa pun.</p>
+  {% for b in blok %}
+  <div class="card mb-3" style="max-width:1000px">
+    <div class="card-header d-flex justify-content-between">
+      <span class="fw-semibold">{{ b.ks.sumber_dana.nama }}</span>
+      <span>Sisa dana: <strong>Rp{{ b.saldo|floatformat:0 }}</strong></span>
+    </div>
+    <div class="card-body">
+      {% for s in b.slot %}
+      <div class="row g-2 align-items-end mb-2">
+        <div class="col-md-3"><label class="form-label small mb-0">Tindak lanjut</label>
+          <select class="form-select form-select-sm" name="s{{ b.ks.pk }}_{{ s.i }}_tindak">
+            <option value="">— pilih —</option>
+            {% for v, l in tindak_pilihan %}<option value="{{ v }}" {% if s.tindak == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+          </select></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Nominal (Rp)</label>
+          <input class="form-control form-control-sm" type="number" min="0" step="1" name="s{{ b.ks.pk }}_{{ s.i }}_nominal" value="{{ s.nominal }}"></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Kas/rekening</label>
+          <select class="form-select form-select-sm" name="s{{ b.ks.pk }}_{{ s.i }}_kas">
+            <option value="">— pilih —</option>
+            {% for x in kas_pilihan %}<option value="{{ x.pk }}" {% if s.kas|stringformat:"s" == x.pk|stringformat:"s" %}selected{% endif %}>{{ x.nama }}</option>{% endfor %}
+          </select></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Kegiatan tujuan (jika dibawa)</label>
+          <select class="form-select form-select-sm" name="s{{ b.ks.pk }}_{{ s.i }}_tujuan">
+            <option value="">—</option>
+            {% for x in tujuan_pilihan %}<option value="{{ x.pk }}" {% if s.tujuan|stringformat:"s" == x.pk|stringformat:"s" %}selected{% endif %}>{{ x.kode }} · {{ x.nama }}</option>{% endfor %}
+          </select></div>
+        <div class="col-md-2"><label class="form-label small mb-0">Keterangan</label>
+          <input class="form-control form-control-sm" name="s{{ b.ks.pk }}_{{ s.i }}_ket" maxlength="250" value="{{ s.ket }}"></div>
+      </div>
+      {% endfor %}
+      <div class="form-text">Kas/rekening = tempat dana sisa itu berada saat ini. Dana yang dibawa ke kegiatan lain tercatat sebagai penerimaan di kegiatan tujuan setelah LPJ disahkan.</div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="alert alert-info">Kegiatan ini belum memiliki sumber dana.</div>
+  {% endfor %}
+
+  <button class="btn btn-outline-success" type="submit" name="simpan" value="draft">Simpan draft</button>
+  <button class="btn btn-success" type="submit" name="simpan" value="ajukan">Simpan &amp; ajukan LPJ</button>
+  <a class="btn btn-outline-secondary" href="{% url 'lpj_detail' k.pk %}">Batal</a>
+</form>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "core/base.html" %}
+{% block judul %}Uang Muka{% endblock %}
+{% block isi %}
+<a class="small text-decoration-none" href="{% url 'uang_muka_list' k.pk %}">← Uang muka {{ k.kode }}</a>
+<h1 class="h4 mb-1 mt-1">{% if um %}Ubah {{ um.nomor }}{% else %}Uang Muka Baru{% endif %}</h1>
+<p class="text-muted">{{ k.kode }} · {{ k.nama }}</p>
+<div class="card" style="max-width:720px"><div class="card-body">
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "core/_form_fields.html" with form=form %}
+    <button class="btn btn-success" type="submit">Simpan draft</button>
+    <a class="btn btn-outline-secondary" href="{% url 'uang_muka_list' k.pk %}">Batal</a>
+  </form>
+  <div class="form-text mt-2">Setelah disimpan, buka uang muka lalu klik "Ajukan ke Ketua Panitia".</div>
+</div></div>
+{% endblock %}

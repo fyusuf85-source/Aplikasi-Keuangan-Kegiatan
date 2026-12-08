@@ -1,0 +1,74 @@
+{% extends "core/base.html" %}
+{% load tampilan %}
+{% block judul %}Mutasi {{ kas.nama }}{% endblock %}
+{% block isi %}
+<a class="small text-decoration-none" href="{% url 'kas_list' %}">← Kas &amp; Rekening</a>
+<h1 class="h4 mb-1 mt-1">{{ kas.nama }}</h1>
+<p class="text-muted">{{ kas.get_jenis_display }}{% if kas.nama_bank %} · {{ kas.nama_bank }}{% endif %}{% if kas.nomor_rekening %} · {{ kas.nomor_rekening }}{% endif %}</p>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="card kartu-angka"><div class="card-body py-2"><div class="text-muted small">Saldo sistem saat ini</div><div class="fs-4 fw-semibold">{{ r.saldo|rupiah }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card"><div class="card-body py-2"><div class="text-muted small">Saldo awal</div><div class="fs-5">{{ r.awal|rupiah }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card"><div class="card-body py-2"><div class="text-muted small">Penerimaan / pengeluaran</div><div class="fs-6">{{ r.penerimaan|rupiah }} / {{ r.pengeluaran|rupiah }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card"><div class="card-body py-2"><div class="text-muted small">Transfer masuk / keluar</div><div class="fs-6">{{ r.transfer_masuk|rupiah }} / {{ r.transfer_keluar|rupiah }}</div></div></div></div>
+</div>
+
+<form class="row g-2 mb-3" method="get">
+  <div class="col-6 col-md-3"><input class="form-control" type="date" name="dari" value="{{ f_dari }}" title="Dari tanggal"></div>
+  <div class="col-6 col-md-3"><input class="form-control" type="date" name="sampai" value="{{ f_sampai }}" title="Sampai tanggal"></div>
+  <div class="col-12 col-md-2"><button class="btn btn-outline-success w-100" type="submit">Terapkan</button></div>
+</form>
+
+<div class="card mb-4">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead class="table-light"><tr><th>Tanggal</th><th>Nomor</th><th>Uraian</th><th class="text-end">Masuk</th><th class="text-end">Keluar</th><th class="text-end">Saldo</th></tr></thead>
+      <tbody>
+        <tr class="table-light"><td colspan="5" class="text-end small text-muted">Saldo awal periode</td><td class="text-end">{{ awal|rupiah }}</td></tr>
+        {% for b in halaman %}
+        <tr>
+          <td class="text-nowrap">{{ b.tanggal|date:"d-m-Y" }}</td>
+          <td class="text-nowrap">{% if b.penerimaan_pk %}<a class="text-decoration-none" href="{% url 'penerimaan_detail' b.penerimaan_pk %}">{{ b.nomor }}</a>{% elif b.pengeluaran_pk %}<a class="text-decoration-none" href="{% url 'pengeluaran_detail' b.pengeluaran_pk %}">{{ b.nomor }}</a>{% elif b.lpj_kegiatan_pk %}<a class="text-decoration-none" href="{% url 'lpj_detail' b.lpj_kegiatan_pk %}">{{ b.nomor }}</a>{% else %}{{ b.nomor }}{% endif %}</td>
+          <td>{{ b.uraian }}</td>
+          <td class="text-end">{% if b.masuk %}{{ b.masuk|rupiah }}{% endif %}</td>
+          <td class="text-end">{% if b.keluar %}{{ b.keluar|rupiah }}{% endif %}</td>
+          <td class="text-end">{{ b.saldo|rupiah }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center text-muted py-3">Belum ada mutasi pada periode ini.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<div class="mb-4">{% include "core/_paging.html" %}</div>
+
+<div class="card">
+  <div class="card-header fw-semibold">Rekonsiliasi saldo</div>
+  <div class="card-body">
+    {% if form_rekon %}
+    <form method="post" action="{% url 'rekonsiliasi_simpan' kas.pk %}" class="row g-2 align-items-end mb-3">
+      {% csrf_token %}
+      <div class="col-12 col-md-3"><label class="form-label">{{ form_rekon.saldo_nyata.label }}</label>{{ form_rekon.saldo_nyata }}</div>
+      <div class="col-12 col-md-6"><label class="form-label">{{ form_rekon.catatan.label }}</label>{{ form_rekon.catatan }}</div>
+      <div class="col-12 col-md-3"><button class="btn btn-success w-100" type="submit">Catat rekonsiliasi</button></div>
+      <div class="col-12 form-text">{{ form_rekon.saldo_nyata.help_text }} Saldo sistem saat ini: <strong>{{ r.saldo|rupiah }}</strong>.</div>
+    </form>
+    {% endif %}
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead class="table-light"><tr><th>Tanggal</th><th class="text-end">Saldo sistem</th><th class="text-end">Saldo nyata</th><th class="text-end">Selisih</th><th>Catatan</th><th>Oleh</th></tr></thead>
+        <tbody>
+        {% for x in rekonsiliasi %}
+          <tr>
+            <td>{{ x.tanggal|date:"d-m-Y" }}</td><td class="text-end">{{ x.saldo_sistem|rupiah }}</td><td class="text-end">{{ x.saldo_nyata|rupiah }}</td>
+            <td class="text-end {% if x.selisih != 0 %}text-danger fw-semibold{% endif %}">{{ x.selisih|rupiah }}</td>
+            <td>{{ x.catatan|default:"—" }}</td><td>{{ x.pengguna.nama_tampil }}</td>
+          </tr>
+        {% empty %}<tr><td colspan="6" class="text-center text-muted py-3">Belum ada rekonsiliasi.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

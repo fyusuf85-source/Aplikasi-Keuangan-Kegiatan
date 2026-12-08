@@ -1,0 +1,43 @@
+{% load tampilan %}<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bukti Pengeluaran {{ p.nomor_bukti }}</title>
+  <style>
+    body { font-family: "Segoe UI", Arial, sans-serif; color: #111; margin: 24px; font-size: 14px; max-width: 760px; }
+    h1 { font-size: 18px; text-align: center; margin: 0 0 2px; }
+    .sub { text-align: center; color: #444; margin-bottom: 18px; }
+    table { width: 100%; border-collapse: collapse; }
+    td { padding: 5px 4px; vertical-align: top; }
+    td.k { width: 190px; }
+    .nominal { border: 2px solid #111; padding: 8px 12px; font-size: 18px; font-weight: 700; margin: 14px 0; display: inline-block; }
+    .tanda { margin-top: 30px; display: flex; gap: 12px; text-align: center; }
+    .tanda div { flex: 1; } .tanda .ruang { height: 70px; }
+    @media print { .tombol { display: none; } body { margin: 0; } }
+  </style>
+</head>
+<body>
+  <div class="tombol" style="margin-bottom:14px"><button onclick="window.print()">Cetak / Simpan sebagai PDF</button></div>
+  <h1>BUKTI PENGELUARAN KAS</h1>
+  <div class="sub">Pesantren Imam Syafi'i</div>
+  <table>
+    <tr><td class="k">Nomor bukti</td><td>: <strong>{{ p.nomor_bukti }}</strong></td></tr>
+    <tr><td class="k">Tanggal</td><td>: {{ p.tanggal|date:"d-m-Y" }}</td></tr>
+    <tr><td class="k">Kegiatan</td><td>: {{ k.kode }} · {{ k.nama }}</td></tr>
+    <tr><td class="k">Dibayarkan kepada</td><td>: {{ p.penerima }}</td></tr>
+    <tr><td class="k">Kategori</td><td>: {{ p.kategori.nama }}</td></tr>
+    <tr><td class="k">Untuk keperluan</td><td>: {{ p.uraian }}</td></tr>
+    <tr><td class="k">Pembayaran</td><td>: {{ p.get_metode_display }} dari {{ p.kas.nama }}</td></tr>
+    <tr><td class="k">Sumber dana</td><td>: {% for a in alokasi %}{{ a.sumber.sumber_dana.nama }} ({{ a.nominal|rupiah }}){% if not forloop.last %}; {% endif %}{% endfor %}</td></tr>
+  </table>
+  <div class="nominal">{{ p.nominal|rupiah }}</div>
+  <div class="tanda">
+    <div>Penerima uang<div class="ruang"></div><strong>{{ p.penerima }}</strong></div>
+    <div>Diinput (Panitia)<div class="ruang"></div><strong>{{ p.dibuat_oleh.nama_tampil }}</strong></div>
+    <div>Diverifikasi (Keuangan)<div class="ruang"></div><strong>{{ p.diverifikasi_oleh.nama_tampil }}</strong></div>
+    {% if p.disetujui_oleh %}<div>Disetujui (Pimpinan)<div class="ruang"></div><strong>{{ p.disetujui_oleh.nama_tampil }}</strong></div>{% endif %}
+  </div>
+  <p style="margin-top:24px;color:#666;font-size:11px">Dicetak oleh {{ pencetak.nama_tampil }} pada {{ dicetak|date:"d-m-Y H:i" }}.</p>
+</body>
+</html>

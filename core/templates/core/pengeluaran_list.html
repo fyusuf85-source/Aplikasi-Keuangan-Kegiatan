@@ -1,0 +1,88 @@
+{% extends "core/base.html" %}
+{% load tampilan %}
+{% block judul %}Pengeluaran {{ k.kode }}{% endblock %}
+{% block isi %}
+{% if dc %}<div class="alert alert-light border py-2 small">Dana cair: <strong>{{ dc.cair|rupiah }}</strong> · dipakai/diajukan: <strong>{{ dc.dipakai|rupiah }}</strong> · sisa: <strong class="{% if dc.sisa < 0 %}text-danger{% endif %}">{{ dc.sisa|rupiah }}</strong> · <a href="{% url 'pencairan_list' k.pk %}">Pencairan dana</a></div>{% endif %}
+<a class="small text-decoration-none" href="{% url 'kegiatan_detail' k.pk %}">← {{ k.kode }} · {{ k.nama }}</a>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 mt-1">
+  <h1 class="h4 mb-0">Pengeluaran Kegiatan</h1>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-success" href="{% url 'pendanaan' k.pk %}">Sumber dana</a>
+    {% if bisa_catat %}<a class="btn btn-success" href="{% url 'pengeluaran_baru' k.pk %}">+ Catat pengeluaran</a>{% endif %}
+  </div>
+</div>
+
+{% if not rab %}
+  <div class="alert alert-warning">RAB kegiatan ini belum disetujui Pimpinan. Pengeluaran baru dapat dicatat setelah RAB disetujui.</div>
+{% endif %}
+
+<div class="card mb-3">
+  <div class="card-header fw-semibold">Anggaran (RAB) dibandingkan realisasi per kategori</div>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead class="table-light"><tr><th>Kategori</th><th class="text-end">Anggaran RAB</th><th class="text-end">Realisasi</th><th class="text-end">Dalam proses</th><th class="text-end">Sisa anggaran</th><th style="min-width:140px">Terserap</th></tr></thead>
+      <tbody>
+      {% for b in rekap %}
+        <tr>
+          <td>{{ b.kategori.nama }}</td>
+          <td class="text-end">{{ b.anggaran|rupiah }}</td>
+          <td class="text-end">{{ b.realisasi|rupiah }}</td>
+          <td class="text-end text-muted">{{ b.proses|rupiah }}</td>
+          <td class="text-end {% if b.sisa < 0 %}text-danger fw-semibold{% endif %}">{{ b.sisa|rupiah }}</td>
+          <td>{% if b.persen is None %}<span class="badge text-bg-danger">Tanpa anggaran</span>
+              {% else %}<div class="progress" style="height:16px"><div class="progress-bar {% if b.persen > 100 %}bg-danger{% elif b.persen >= 80 %}bg-warning text-dark{% else %}bg-success{% endif %}" style="width:{% if b.persen > 100 %}100{% else %}{{ b.persen }}{% endif %}%">{{ b.persen }}%</div></div>{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="text-center text-muted py-3">Belum ada anggaran atau realisasi.</td></tr>
+      {% endfor %}
+      </tbody>
+      {% if rekap %}
+      <tfoot><tr class="table-light"><th>TOTAL</th><th class="text-end">{{ tot.anggaran|rupiah }}</th><th class="text-end">{{ tot.realisasi|rupiah }}</th><th class="text-end">{{ tot.proses|rupiah }}</th><th class="text-end">{{ tot.sisa|rupiah }}</th><th>{% if tot.persen is not None %}{{ tot.persen }}%{% endif %}</th></tr></tfoot>
+      {% endif %}
+    </table>
+  </div>
+</div>
+
+<form class="row g-2 mb-3" method="get">
+  <div class="col-6 col-md-3">
+    <select class="form-select" name="kategori"><option value="">Semua kategori</option>
+      {% for kat in daftar_kategori %}<option value="{{ kat.pk }}" {% if kat.pk == f_kat %}selected{% endif %}>{{ kat.nama }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-3">
+    <select class="form-select" name="status"><option value="">Semua status</option>
+      {% for v, l in daftar_status %}<option value="{{ v }}" {% if v == f_status %}selected{% endif %}>{{ l }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-2"><input class="form-control" type="date" name="dari" value="{{ f_dari }}" title="Dari tanggal"></div>
+  <div class="col-6 col-md-2"><input class="form-control" type="date" name="sampai" value="{{ f_sampai }}" title="Sampai tanggal"></div>
+  <div class="col-12 col-md-2"><button class="btn btn-outline-success w-100" type="submit">Terapkan</button></div>
+</form>
+
+<div class="alert alert-light border">Total pengeluaran terverifikasi (sesuai filter): <strong>{{ total|rupiah }}</strong></div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light"><tr><th>Nomor bukti</th><th>Tanggal</th><th>Kategori</th><th>Dibayarkan kepada</th><th>Uraian</th><th class="text-end">Nominal</th><th>Dari kas</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for p in halaman %}
+        <tr>
+          <td class="text-nowrap"><a class="text-decoration-none fw-semibold" href="{% url 'pengeluaran_detail' p.pk %}">{{ p.nomor_bukti }}</a></td>
+          <td class="text-nowrap">{{ p.tanggal|date:"d-m-Y" }}</td>
+          <td>{{ p.kategori.nama }}</td>
+          <td>{{ p.penerima }}</td>
+          <td>{{ p.uraian }}</td>
+          <td class="text-end text-nowrap">{{ p.nominal|rupiah }}</td>
+          <td>{{ p.kas.nama }}</td>
+          <td><span class="badge text-bg-{{ p.status|warna }}">{{ p.get_status_display }}</span></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8" class="text-center text-muted py-4">Belum ada pengeluaran.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<div class="mt-3">{% include "core/_paging.html" %}</div>
+{% endblock %}

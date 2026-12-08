@@ -1,0 +1,12 @@
+PORTAL APLIKASI
+===============
+Halaman depan yang berisi pilihan aplikasi. Ini halaman statis biasa (tanpa database), jadi aman dan ringan.
+
+Berkas:
+- index.html   : tampilan portal (biasanya tidak perlu diubah)
+- aplikasi.js  : DAFTAR aplikasi dan teks portal. Ubah di sini untuk menambah/mengubah aplikasi.
+- logo.png     : (opsional) letakkan logo pesantren dengan nama logo.png di folder ini. Jika tidak ada, logo tidak tampil.
+
+Mencoba di komputer: klik dua kali index.html (terbuka di browser).
+Memasang di server: sudo bash deploy/pasang_portal.sh   (lihat PANDUAN-TAHAP-9.md)
+Mengubah setelah terpasang: ubah aplikasi.js di folder ini, lalu jalankan lagi: sudo bash deploy/pasang_portal.sh

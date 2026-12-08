@@ -1,0 +1,47 @@
+{% extends "core/base.html" %}
+{% block judul %}Pengguna{% endblock %}
+{% block isi %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h4 mb-0">Pengguna</h1>
+  <a class="btn btn-success" href="{% url 'pengguna_baru' %}">+ Tambah Pengguna</a>
+</div>
+
+<form class="row g-2 mb-3" method="get">
+  <div class="col-12 col-md-6"><input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Cari nama atau nama pengguna..."></div>
+  <div class="col-6 col-md-2"><button class="btn btn-outline-success w-100" type="submit">Cari</button></div>
+</form>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Nama</th><th>Nama pengguna</th><th>Peran</th><th>Jabatan</th><th>Login terakhir</th><th>Status</th><th class="text-end">Tindakan</th></tr>
+      </thead>
+      <tbody>
+      {% for u in halaman %}
+        <tr>
+          <td>{{ u.nama_tampil }}</td>
+          <td>{{ u.username }}</td>
+          <td>{{ u.get_peran_display }}</td>
+          <td>{{ u.jabatan|default:"—" }}</td>
+          <td>{% if u.last_login %}{{ u.last_login|date:"d-m-Y H:i" }}{% else %}—{% endif %}</td>
+          <td>{% if u.is_active %}<span class="badge text-bg-success">Aktif</span>{% else %}<span class="badge text-bg-secondary">Nonaktif</span>{% endif %}</td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-sm btn-outline-primary" href="{% url 'pengguna_ubah' u.pk %}">Ubah</a>
+            {% if u.pk != request.user.pk %}
+            <form method="post" action="{% url 'pengguna_status' u.pk %}" class="d-inline" onsubmit="return confirm('Ubah status akun ini?');">
+              {% csrf_token %}
+              <button class="btn btn-sm btn-outline-secondary" type="submit">{% if u.is_active %}Nonaktifkan{% else %}Aktifkan{% endif %}</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="text-center text-muted py-4">Tidak ada pengguna.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<div class="mt-3">{% include "core/_paging.html" %}</div>
+{% endblock %}

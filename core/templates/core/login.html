@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Masuk · Keuangan Kegiatan Pesantren Imam Syafi'i</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>body{background:#e8f3ec}.judul{color:#14532d}</style>
+</head>
+<body>
+<div class="container" style="max-width:420px">
+  <div class="card shadow-sm mt-5">
+    <div class="card-body p-4">
+      <h1 class="h4 judul mb-1">Keuangan Kegiatan</h1>
+      <p class="text-muted mb-4">Pesantren Imam Syafi'i</p>
+      <form method="post">
+        {% csrf_token %}
+        {% if dikunci %}
+          <div class="alert alert-warning py-2">Terlalu banyak percobaan masuk yang gagal. Coba lagi sekitar 15 menit lagi, atau hubungi Administrator.</div>
+        {% elif form.errors %}
+          <div class="alert alert-danger py-2">Nama pengguna atau kata sandi salah, atau akun tidak aktif.</div>
+        {% endif %}
+        <div class="mb-3">
+          <label class="form-label" for="{{ form.username.id_for_label }}">Nama pengguna</label>
+          {{ form.username }}
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="{{ form.password.id_for_label }}">Kata sandi</label>
+          {{ form.password }}
+        </div>
+        <input type="hidden" name="next" value="{{ next }}">
+        <button class="btn btn-success w-100" type="submit">Masuk</button>
+      </form>
+      <p class="small text-muted mt-3 mb-0">Lupa kata sandi? Hubungi Administrator.</p>
+    </div>
+  </div>
+</div>
+</body>
+</html>

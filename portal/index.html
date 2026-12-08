@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Portal Aplikasi</title>
+  <style>
+    :root { --hijau: #14532d; --hijau-muda: #e7f3ec; --emas: #facc15; --teks: #1f2937; --abu: #6b7280; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+           background: #f5f7f6; color: var(--teks); min-height: 100vh; display: flex; flex-direction: column; }
+    header { background: var(--hijau); color: #fff; padding: 1.5rem 1rem; text-align: center; border-bottom: 4px solid var(--emas); }
+    header img { height: 72px; width: auto; display: block; margin: 0 auto .6rem; }
+    header h1 { margin: 0; font-size: 1.6rem; }
+    header .lembaga { margin-top: .2rem; opacity: .85; }
+    main { flex: 1; width: 100%; max-width: 960px; margin: 0 auto; padding: 1.5rem 1rem; }
+    .ket { text-align: center; color: var(--abu); margin: 0 0 1.25rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
+    .kartu { display: flex; flex-direction: column; gap: .5rem; background: #fff; border: 1px solid #e5e7eb;
+             border-left: 5px solid var(--hijau); border-radius: .6rem; padding: 1.1rem; text-decoration: none; color: inherit;
+             transition: box-shadow .15s, transform .15s; }
+    a.kartu:hover, a.kartu:focus-visible { box-shadow: 0 6px 18px rgba(20,83,45,.18); transform: translateY(-2px); outline: none; }
+    .kartu .ikon { font-size: 2rem; line-height: 1; }
+    .kartu h2 { margin: 0; font-size: 1.15rem; color: var(--hijau); }
+    .kartu p { margin: 0; color: var(--abu); font-size: .93rem; flex: 1; }
+    .kartu .buka { font-weight: 600; color: var(--hijau); }
+    .kartu.segera { opacity: .6; border-left-color: #9ca3af; cursor: default; }
+    .kartu.segera h2, .kartu.segera .buka { color: #6b7280; }
+    footer { text-align: center; color: var(--abu); font-size: .85rem; padding: 1rem; }
+    @media (max-width: 480px) { header h1 { font-size: 1.3rem; } }
+  </style>
+</head>
+<body>
+  <header>
+    <img id="logo" src="logo.png" alt="" onerror="this.remove()">
+    <h1 id="judul">Portal Aplikasi</h1>
+    <div class="lembaga" id="lembaga"></div>
+  </header>
+  <main>
+    <p class="ket" id="ket"></p>
+    <div class="grid" id="daftar"></div>
+    <noscript><p>Aktifkan JavaScript pada browser untuk melihat daftar aplikasi.</p></noscript>
+  </main>
+  <footer id="bawah"></footer>
+
+  <script src="aplikasi.js"></script>
+  <script>
+    (function () {
+      var p = (typeof PENGATURAN !== "undefined") ? PENGATURAN : {};
+      document.title = (p.judul || "Portal Aplikasi") + (p.lembaga ? " · " + p.lembaga : "");
+      document.getElementById("judul").textContent = p.judul || "Portal Aplikasi";
+      document.getElementById("lembaga").textContent = p.lembaga || "";
+      document.getElementById("ket").textContent = p.keterangan || "";
+      document.getElementById("bawah").textContent = p.catatanBawah || "";
+      var daftar = document.getElementById("daftar");
+      (typeof APLIKASI !== "undefined" ? APLIKASI : []).forEach(function (a) {
+        var aktif = a.status === "aktif" && a.alamat;
+        var el = document.createElement(aktif ? "a" : "div");
+        el.className = "kartu" + (aktif ? "" : " segera");
+        if (aktif) { el.href = a.alamat; }
+        var ikon = document.createElement("div"); ikon.className = "ikon"; ikon.textContent = a.ikon || "📁";
+        var h = document.createElement("h2"); h.textContent = a.nama || "";
+        var d = document.createElement("p"); d.textContent = a.deskripsi || "";
+        var b = document.createElement("div"); b.className = "buka"; b.textContent = aktif ? "Buka aplikasi →" : "Segera hadir";
+        el.appendChild(ikon); el.appendChild(h); el.appendChild(d); el.appendChild(b);
+        daftar.appendChild(el);
+      });
+    })();
+  </script>
+</body>
+</html>

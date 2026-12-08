@@ -1,0 +1,9 @@
+{% extends "core/base.html" %}
+{% block judul %}Tidak diizinkan{% endblock %}
+{% block isi %}
+<div class="text-center py-5">
+  <h1 class="h3">Akses ditolak</h1>
+  <p class="text-muted">Peran Anda tidak memiliki izin untuk membuka halaman ini.<br>Jika menurut Anda ini keliru, hubungi Administrator.</p>
+  <a class="btn btn-success" href="{% url 'dashboard' %}">Kembali ke Beranda</a>
+</div>
+{% endblock %}

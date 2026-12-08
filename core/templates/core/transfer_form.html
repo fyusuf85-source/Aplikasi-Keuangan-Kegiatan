@@ -1,0 +1,17 @@
+{% extends "core/base.html" %}
+{% block judul %}Pindahkan Dana Antar Kas{% endblock %}
+{% block isi %}
+<a class="small text-decoration-none" href="{% url 'kas_list' %}">← Kas &amp; Rekening</a>
+<h1 class="h4 mb-3 mt-1">Pindahkan Dana Antar Kas/Rekening</h1>
+<div class="card" style="max-width:620px">
+  <div class="card-body">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% include "core/_form_fields.html" %}
+      <button class="btn btn-success" type="submit">Simpan</button>
+      <a class="btn btn-outline-secondary" href="{% url 'kas_list' %}">Batal</a>
+    </form>
+  </div>
+</div>
+<p class="small text-muted mt-2">Contoh: menarik uang dari rekening bank ke kas tunai. Ini bukan penerimaan maupun pengeluaran kegiatan. Saldo kas asal harus mencukupi.</p>
+{% endblock %}

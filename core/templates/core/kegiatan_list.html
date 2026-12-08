@@ -1,0 +1,62 @@
+{% extends "core/base.html" %}
+{% load tampilan %}
+{% block judul %}Kegiatan{% endblock %}
+{% block isi %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h4 mb-0">Kegiatan &amp; RAB</h1>
+  {% if 'kelola_kegiatan' in izin_saya %}<a class="btn btn-success" href="{% url 'kegiatan_baru' %}">+ Kegiatan Baru</a>{% endif %}
+</div>
+
+<form class="row g-2 mb-3" method="get">
+  <div class="col-12 col-md-4"><input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Cari nama, kode, atau lokasi..."></div>
+  <div class="col-6 col-md-2">
+    <select class="form-select" name="tahun"><option value="">Semua tahun</option>
+      {% for t in daftar_tahun %}<option value="{{ t }}" {% if t == f_tahun %}selected{% endif %}>{{ t }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-2">
+    <select class="form-select" name="status"><option value="">Semua status</option>
+      {% for v, l in daftar_status %}<option value="{{ v }}" {% if v == f_status %}selected{% endif %}>{{ l }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-2">
+    <select class="form-select" name="jenis"><option value="">Semua jenis</option>
+      {% for j in daftar_jenis %}<option value="{{ j.pk }}" {% if j.pk == f_jenis %}selected{% endif %}>{{ j.nama }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-2"><button class="btn btn-outline-success w-100" type="submit">Terapkan</button></div>
+</form>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Kode</th><th>Nama kegiatan</th><th>Jenis</th><th>Ketua</th><th>Tanggal</th><th>Status</th><th>RAB terakhir</th></tr>
+      </thead>
+      <tbody>
+      {% for k in halaman %}
+        <tr>
+          <td class="text-nowrap"><a href="{% url 'kegiatan_detail' k.pk %}" class="text-decoration-none fw-semibold">{{ k.kode }}</a></td>
+          <td>{{ k.nama }}</td>
+          <td>{{ k.jenis.nama }}</td>
+          <td>{{ k.ketua.nama_tampil }}</td>
+          <td class="text-nowrap">{{ k.tanggal_mulai|date:"d-m-Y" }}{% if k.tanggal_selesai != k.tanggal_mulai %} s.d. {{ k.tanggal_selesai|date:"d-m-Y" }}{% endif %}</td>
+          <td><span class="badge text-bg-{{ k.status|warna }}">{{ k.get_status_display }}</span></td>
+          <td>
+            {% if k.rab_terakhir %}
+              <a href="{% url 'rab_detail' k.rab_terakhir.pk %}" class="text-decoration-none">v{{ k.rab_terakhir.versi }}</a>
+              <span class="badge text-bg-{{ k.rab_terakhir.status|warna }}">{{ k.rab_terakhir.get_status_display }}</span>
+              <div class="small text-muted">{{ k.rab_terakhir.total|rupiah }}</div>
+            {% else %}<span class="text-muted">Belum ada</span>{% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="text-center text-muted py-4">Belum ada kegiatan{% if request.user.peran == 'panitia' %} yang melibatkan Anda{% endif %}.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<div class="mt-3">{% include "core/_paging.html" %}</div>
+{% if request.user.peran == 'panitia' %}<p class="small text-muted">Sebagai Panitia, Anda hanya melihat kegiatan yang Anda buat, Anda ketuai, atau Anda menjadi anggotanya.</p>{% endif %}
+{% endblock %}

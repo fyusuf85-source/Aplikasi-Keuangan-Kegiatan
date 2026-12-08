@@ -1,0 +1,36 @@
+<tr class="baris">
+  <td style="min-width:170px">
+    {{ f.id }}{{ f.rab }}
+    {{ f.kategori }}
+    {% for e in f.kategori.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+  </td>
+  <td style="min-width:130px">
+    {{ f.seksi }}
+    {% for e in f.seksi.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+  </td>
+  <td style="min-width:220px">
+    {{ f.uraian }}
+    {% for e in f.uraian.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+  </td>
+  <td style="min-width:90px">
+    {{ f.volume }}
+    {% for e in f.volume.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+  </td>
+  <td style="min-width:100px">
+    {{ f.satuan }}
+    {% for e in f.satuan.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+  </td>
+  <td style="min-width:130px">
+    {{ f.harga_satuan }}
+    {% for e in f.harga_satuan.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+  </td>
+  <td style="min-width:170px">
+    {{ f.keterangan }}
+    {% for e in f.keterangan.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+  </td>
+  <td class="text-end text-nowrap jumlah">Rp0</td>
+  <td class="text-center">
+    <label class="small text-danger mb-0" title="Hapus baris ini">{{ f.DELETE }} Hapus</label>
+    {% for e in f.non_field_errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+  </td>
+</tr>

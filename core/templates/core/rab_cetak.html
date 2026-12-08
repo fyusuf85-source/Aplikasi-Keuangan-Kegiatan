@@ -1,0 +1,76 @@
+{% load tampilan %}<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RAB {{ k.kode }} v{{ rab.versi }}</title>
+  <style>
+    body { font-family: "Segoe UI", Arial, sans-serif; color: #111; margin: 24px; font-size: 13px; }
+    h1 { font-size: 18px; text-align: center; margin: 0 0 4px; }
+    .sub { text-align: center; margin-bottom: 16px; color: #444; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #555; padding: 5px 7px; vertical-align: top; }
+    th { background: #eee; }
+    .kanan { text-align: right; } .tengah { text-align: center; }
+    .identitas td { border: none; padding: 2px 4px; }
+    .grup td { background: #f3f3f3; font-weight: 600; }
+    .total td { font-weight: 700; background: #eee; }
+    .tanda { margin-top: 28px; display: flex; gap: 16px; text-align: center; }
+    .tanda div { flex: 1; } .tanda .ruang { height: 70px; }
+    .status { text-align: center; margin: 8px 0 14px; font-weight: 700; letter-spacing: .05em; }
+    .belum { color: #b00020; }
+    .tombol { margin-bottom: 14px; }
+    @media print { .tombol { display: none; } body { margin: 0; } }
+  </style>
+</head>
+<body>
+  <div class="tombol"><button onclick="window.print()">Cetak / Simpan sebagai PDF</button></div>
+  <h1>RENCANA ANGGARAN BIAYA (RAB)</h1>
+  <div class="sub">Pesantren Imam Syafi'i</div>
+  <div class="status {% if rab.status != 'disetujui' %}belum{% endif %}">
+    {% if rab.status == 'disetujui' %}DISETUJUI{% else %}BELUM DISETUJUI — {{ rab.get_status_display|upper }}{% endif %}
+  </div>
+
+  <table class="identitas">
+    <tr><td style="width:150px">Kode kegiatan</td><td>: {{ k.kode }}</td></tr>
+    <tr><td>Nama kegiatan</td><td>: {{ k.nama }}</td></tr>
+    <tr><td>Jenis</td><td>: {{ k.jenis.nama }}</td></tr>
+    <tr><td>Waktu</td><td>: {{ k.tanggal_mulai|date:"d-m-Y" }} s.d. {{ k.tanggal_selesai|date:"d-m-Y" }}</td></tr>
+    <tr><td>Lokasi</td><td>: {{ k.lokasi|default:"-" }}</td></tr>
+    <tr><td>Tahun anggaran</td><td>: {{ k.tahun_anggaran }}</td></tr>
+    <tr><td>Versi RAB</td><td>: {{ rab.versi }}</td></tr>
+  </table>
+  <br>
+  <table>
+    <thead><tr><th style="width:32px">No</th><th>Uraian</th><th>Volume</th><th>Satuan</th><th>Harga satuan</th><th>Jumlah</th><th>Keterangan</th></tr></thead>
+    {% for g in kelompok %}
+    <tbody>
+      <tr class="grup"><td colspan="7">{{ g.kategori.kode_akun|default:g.kategori.kode }} · {{ g.kategori.nama }}</td></tr>
+      {% for i in g.items %}
+      <tr>
+        <td class="tengah">{{ forloop.counter }}</td>
+        <td>{{ i.uraian }}{% if i.seksi %} ({{ i.seksi }}){% endif %}</td>
+        <td class="kanan">{{ i.volume|floatformat:"-2" }}</td>
+        <td>{{ i.satuan }}</td>
+        <td class="kanan">{{ i.harga_satuan|rupiah }}</td>
+        <td class="kanan">{{ i.jumlah|rupiah }}</td>
+        <td>{{ i.keterangan }}</td>
+      </tr>
+      {% endfor %}
+      <tr><td colspan="5" class="kanan">Subtotal {{ g.kategori.nama }}</td><td class="kanan">{{ g.subtotal|rupiah }}</td><td></td></tr>
+    </tbody>
+    {% empty %}
+    <tbody><tr><td colspan="7" class="tengah">Belum ada rincian.</td></tr></tbody>
+    {% endfor %}
+    <tfoot><tr class="total"><td colspan="5" class="kanan">TOTAL RAB</td><td class="kanan">{{ rab.total|rupiah }}</td><td></td></tr></tfoot>
+  </table>
+  {% if rab.catatan %}<p><strong>Catatan:</strong> {{ rab.catatan }}</p>{% endif %}
+
+  <div class="tanda">
+    <div>Ketua Panitia<div class="ruang"></div><strong>{{ k.ketua.nama_tampil }}</strong></div>
+    <div>Diperiksa (Bagian Keuangan)<div class="ruang"></div><strong>{{ rab.diperiksa_oleh.nama_tampil|default:"(belum diperiksa)" }}</strong></div>
+    <div>Disetujui (Pimpinan)<div class="ruang"></div><strong>{{ rab.disetujui_oleh.nama_tampil|default:"(belum disetujui)" }}</strong></div>
+  </div>
+  <p style="margin-top:24px;color:#666;font-size:11px">Dicetak oleh {{ pencetak.nama_tampil }} pada {{ dicetak|date:"d-m-Y H:i" }}.</p>
+</body>
+</html>
