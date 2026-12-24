@@ -27,7 +27,10 @@ read -rp "Ketik YA (huruf besar) untuk melanjutkan: " J
 [ "$J" = "YA" ] || { echo "Dibatalkan."; exit 1; }
 /usr/local/bin/keuangan-cadangkan   # cadangan keselamatan sebelum memulihkan
 systemctl stop keuangan
-mysql "${DB_ARGS[@]}" -e "DROP DATABASE \`$DB_NAME\`; CREATE DATABASE \`$DB_NAME\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+# User aplikasi biasanya hanya memiliki hak pada databasenya sendiri;
+# kosongkan tabel tanpa DROP/CREATE DATABASE yang membutuhkan hak global.
+mysql "${DB_ARGS[@]}" "$DB_NAME" -N -e "SELECT 'SET FOREIGN_KEY_CHECKS=0;'; SELECT CONCAT('DROP TABLE IF EXISTS `', table_name, '`;') FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type='BASE TABLE'; SELECT 'SET FOREIGN_KEY_CHECKS=1;'" \
+  | mysql "${DB_ARGS[@]}" "$DB_NAME"
 gunzip -c "$DB" | mysql "${DB_ARGS[@]}" "$DB_NAME"
 rm -rf "$APP/media"
 tar -xzf "$MEDIA" -C "$APP"
