@@ -12,7 +12,7 @@ echo "== Cadangan sebelum pembaruan =="
 systemctl stop keuangan
 rsync -a --delete \
   --exclude 'venv' --exclude 'media' --exclude 'db.sqlite3' --exclude '__pycache__' \
-  --exclude 'core/migrations/0*.py' --exclude '.git' \
+  --exclude '.git' \
   "$SUMBER"/ "$APP"/
 "$APP/venv/bin/pip" install -r "$APP/requirements-server.txt" -q
 chown -R keuangan:keuangan "$APP"
@@ -21,6 +21,7 @@ jalankan() {
 }
 jalankan makemigrations core
 jalankan migrate
+jalankan collectstatic --noinput
 jalankan siapkan_data
 install -m 755 "$APP/deploy/cadangkan.sh" /usr/local/bin/keuangan-cadangkan
 install -m 755 "$APP/deploy/pulihkan.sh" /usr/local/bin/keuangan-pulihkan

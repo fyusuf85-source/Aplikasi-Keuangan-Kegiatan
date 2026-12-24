@@ -47,3 +47,14 @@ Thumbs.db
 dist/
 build/
 *.egg-info/
+
+# Local analysis/index/tool state
+.opencode/
+AGENTS.md
+
+# Collected/static frontend and local IDE artifacts
+core/static/
+*.pyc
+
+# Local branding and runtime-only files
+02 LOGO RESMI JITI.jpg
