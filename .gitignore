@@ -53,7 +53,7 @@ build/
 AGENTS.md
 
 # Collected/static frontend and local IDE artifacts
-core/static/
+# Source static assets under core/static/ are tracked; only collected output is ignored.
 *.pyc
 
 # Local branding and runtime-only files

@@ -8,16 +8,17 @@
   <link rel="stylesheet" href="{% static 'core/vendor/bootstrap.min.css' %}">
   <link rel="stylesheet" href="{% static 'core/finance.css' %}">
 </head>
-<body class="app-shell">
+<body class="app-shell role-{{ request.user.peran }}">
+<a class="skip-link" href="#konten-utama">Lewati ke konten utama</a>
 {% with kw=request.resolver_match.kwargs nama=request.resolver_match.url_name %}
-<nav class="topbar navbar d-md-none px-3">
-  <button class="btn btn-outline-light btn-sm" type="button" data-bs-toggle="offcanvas" data-bs-target="#menu">☰ Menu</button>
+<nav class="topbar navbar d-md-none px-3" aria-label="Navigasi seluler">
+  <button class="btn btn-outline-light btn-sm" type="button" data-bs-toggle="offcanvas" data-bs-target="#menu" aria-controls="menu" aria-expanded="false">☰ Menu</button>
   <span class="navbar-text text-white small">Keuangan Kegiatan</span>
 </nav>
 
 <div class="d-flex app-layout">
-  <div class="offcanvas-md offcanvas-start sidebar" tabindex="-1" id="menu">
-    <div class="brand">
+  <div class="offcanvas-md offcanvas-start sidebar" tabindex="-1" id="menu" aria-label="Menu utama">
+      <div class="brand">
       <div class="brand-mark" aria-hidden="true">K</div>
       <div><div class="brand-title">Keuangan Kegiatan</div><div class="brand-sub">Pesantren Imam Syafi'i</div></div>
       <button class="btn-close btn-close-white ms-auto d-md-none" type="button" data-bs-dismiss="offcanvas" data-bs-target="#menu" aria-label="Tutup menu"></button>
@@ -83,7 +84,7 @@
     </nav>
   </div>
 
-  <main class="app-main flex-grow-1 p-3 p-md-4">
+  <main id="konten-utama" class="app-main flex-grow-1 p-3 p-md-4" tabindex="-1">
     <header class="app-topbar">
       <div class="topbar-caption"><a href="{% url 'dashboard' %}" class="text-decoration-none">Ruang Keuangan</a>{% if nama != 'dashboard' %} <span aria-hidden="true"> / </span> <span>{{ nama|nama_halaman }}</span>{% endif %}</div>
       <div class="topbar-actions">
