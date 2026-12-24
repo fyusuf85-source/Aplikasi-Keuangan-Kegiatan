@@ -1,0 +1,12 @@
+asgiref==3.13.0
+charset-normalizer==3.5.2
+Django==5.2.19
+et_xmlfile==2.0.0
+openpyxl==3.1.5
+pillow==13.0.0
+reportlab==5.1.0
+sqlparse==0.6.1
+tzdata==2026.6
+# Production-only packages; versions are pinned separately for Linux deployment.
+mysqlclient==2.2.7
+gunicorn==22.0.0

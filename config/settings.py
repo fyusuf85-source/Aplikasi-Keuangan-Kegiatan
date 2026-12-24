@@ -1,14 +1,21 @@
 """Pengaturan aplikasi Keuangan Kegiatan Pesantren Imam Syafi'i."""
 import os
+import secrets
 from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Di server (VPS), kunci rahasia dan mode debug diatur lewat variabel lingkungan.
-SECRET_KEY = os.environ.get(
-    "DJANGO_SECRET_KEY", "kunci-uji-coba-ganti-sebelum-dipasang-di-server"
-)
+# Di server (VPS), kunci rahasia dan mode debug wajib diatur lewat environment.
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
+if not SECRET_KEY:
+    if DEBUG:
+        # Hanya untuk proses lokal; tidak pernah boleh dipakai saat DEBUG=0.
+        SECRET_KEY = secrets.token_urlsafe(50)
+    else:
+        raise ImproperlyConfigured("DJANGO_SECRET_KEY wajib diisi saat DEBUG=0.")
 ALLOWED_HOSTS = [
     h.strip()
     for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost").split(",")

@@ -36,7 +36,7 @@ id keuangan >/dev/null 2>&1 || useradd --system --home "$APP" --shell /usr/sbin/
 mkdir -p "$APP" /var/backups/keuangan
 rsync -a --delete \
   --exclude 'venv' --exclude 'media' --exclude 'db.sqlite3' --exclude '__pycache__' \
-  --exclude 'core/migrations/0*.py' --exclude '.git' \
+  --exclude '.git' \
   "$SUMBER"/ "$APP"/
 mkdir -p "$APP/media"
 
@@ -77,7 +77,7 @@ fi
 echo "=== 5/9 Memasang Python dan pustaka ==="
 python3 -m venv "$APP/venv"
 "$APP/venv/bin/pip" install --upgrade pip -q
-"$APP/venv/bin/pip" install -r "$APP/requirements-server.txt" -q
+"$APP/venv/bin/pip" install -r "$APP/requirements-lock.txt" -q
 chown -R keuangan:keuangan "$APP"
 
 jalankan() {
@@ -85,8 +85,8 @@ jalankan() {
 }
 
 echo "=== 6/9 Menyiapkan tabel dan data awal ==="
-jalankan makemigrations core
-jalankan migrate
+jalankan makemigrations --check --dry-run
+jalankan migrate --noinput
 jalankan collectstatic --noinput
 jalankan siapkan_data
 if ! jalankan shell -c "from core.models import Pengguna;import sys;sys.exit(0 if Pengguna.objects.exists() else 1)"; then
