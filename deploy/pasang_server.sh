@@ -87,6 +87,7 @@ jalankan() {
 echo "=== 6/9 Menyiapkan tabel dan data awal ==="
 jalankan makemigrations core
 jalankan migrate
+jalankan collectstatic --noinput
 jalankan siapkan_data
 if ! jalankan shell -c "from core.models import Pengguna;import sys;sys.exit(0 if Pengguna.objects.exists() else 1)"; then
   echo ">> Buat akun Administrator pertama (ketik nama pengguna dan kata sandi yang kuat):"
@@ -122,6 +123,9 @@ server {
     listen 80;
     server_name ${NAMA};
     client_max_body_size 20M;
+    location /static/ {
+        alias ${APP}/staticfiles/;
+    }
     location / {
         proxy_pass http://127.0.0.1:8001;
         proxy_set_header Host \$host;

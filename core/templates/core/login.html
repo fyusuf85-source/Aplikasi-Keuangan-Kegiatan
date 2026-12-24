@@ -1,39 +1,81 @@
+{% load static %}
 <!doctype html>
 <html lang="id">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Masuk · Keuangan Kegiatan Pesantren Imam Syafi'i</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <style>body{background:#e8f3ec}.judul{color:#14532d}</style>
+  <link rel="stylesheet" href="{% static 'core/vendor/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'core/finance.css' %}">
+  <link rel="stylesheet" href="{% static 'core/login.css' %}">
 </head>
-<body>
-<div class="container" style="max-width:420px">
-  <div class="card shadow-sm mt-5">
-    <div class="card-body p-4">
-      <h1 class="h4 judul mb-1">Keuangan Kegiatan</h1>
-      <p class="text-muted mb-4">Pesantren Imam Syafi'i</p>
-      <form method="post">
-        {% csrf_token %}
-        {% if dikunci %}
-          <div class="alert alert-warning py-2">Terlalu banyak percobaan masuk yang gagal. Coba lagi sekitar 15 menit lagi, atau hubungi Administrator.</div>
-        {% elif form.errors %}
-          <div class="alert alert-danger py-2">Nama pengguna atau kata sandi salah, atau akun tidak aktif.</div>
-        {% endif %}
-        <div class="mb-3">
-          <label class="form-label" for="{{ form.username.id_for_label }}">Nama pengguna</label>
-          {{ form.username }}
+<body class="login-page">
+  <main class="login-layout">
+    <section class="login-identity" aria-label="Pesantren Imam Syafi'i">
+      <svg class="login-pattern" viewBox="0 0 520 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <pattern id="motif" x="0" y="0" width="88" height="88" patternUnits="userSpaceOnUse">
+            <path d="M44 3 55 25 85 44 55 55 44 85 33 55 3 44 33 33Z M44 14 61 27 74 44 61 61 44 74 27 61 14 44 27 27Z"
+                  fill="none" stroke="#d8bb75" stroke-width="1"/>
+          </pattern>
+          <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="white" stop-opacity=".7"/>
+            <stop offset="1" stop-color="white" stop-opacity=".08"/>
+          </linearGradient>
+          <mask id="pattern-mask"><rect width="520" height="700" fill="url(#fade)"/></mask>
+        </defs>
+        <rect width="520" height="700" fill="url(#motif)" mask="url(#pattern-mask)"/>
+        <g fill="none" stroke="#d8bb75" stroke-width="1.4" opacity=".5">
+          <path d="M260 88 303 174 399 218 313 261 260 357 217 271 121 218 207 175Z"/>
+          <path d="M260 115 291 184 370 218 303 250 260 328 229 261 150 218 217 187Z"/>
+          <path d="M260 145 282 195 333 218 290 240 260 297 239 251 187 218 232 199Z"/>
+        </g>
+      </svg>
+      <div class="login-brand">
+        <span class="login-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none"><path d="M20 3 25 13 37 20 25 25 20 37 15 25 3 20 15 15Z M20 9 28 20 20 31 12 20Z" stroke="currentColor" stroke-width="1.7"/></svg>
+        </span>
+        <span>Pesantren Imam Syafi'i</span>
+      </div>
+      <div class="login-intro">
+        <div class="login-eyebrow">Sistem Keuangan</div>
+        <h1>Keuangan<br> Kegiatan</h1>
+        <p>Ruang pengelolaan anggaran, transaksi, dan laporan kegiatan pesantren.</p>
+        <div class="login-rule" aria-hidden="true"></div>
+      </div>
+    </section>
+    <section class="login-form-panel" aria-labelledby="judul-masuk">
+      <div class="login-form-inner">
+        <div class="login-form-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16 M6 20V9l6-5 6 5v11 M10 20v-6h4v6"/></svg>
         </div>
-        <div class="mb-3">
-          <label class="form-label" for="{{ form.password.id_for_label }}">Kata sandi</label>
-          {{ form.password }}
-        </div>
-        <input type="hidden" name="next" value="{{ next }}">
-        <button class="btn btn-success w-100" type="submit">Masuk</button>
-      </form>
-      <p class="small text-muted mt-3 mb-0">Lupa kata sandi? Hubungi Administrator.</p>
-    </div>
-  </div>
-</div>
+        <div class="login-eyebrow">Akses aplikasi</div>
+        <h2 id="judul-masuk">Selamat datang</h2>
+        <p class="login-description">Masuk menggunakan akun Anda untuk melanjutkan.</p>
+        <form method="post">
+          {% csrf_token %}
+          {% if dikunci %}
+            <div class="alert alert-warning" role="alert">Terlalu banyak percobaan masuk yang gagal. Coba lagi sekitar 15 menit lagi, atau hubungi Administrator.</div>
+          {% elif form.errors %}
+            <div class="alert alert-danger" role="alert">Nama pengguna atau kata sandi salah, atau akun tidak aktif.</div>
+          {% endif %}
+          <div class="login-field">
+            <label class="form-label" for="{{ form.username.id_for_label }}">Nama pengguna</label>
+            {{ form.username }}
+          </div>
+          <div class="login-field">
+            <label class="form-label" for="{{ form.password.id_for_label }}">Kata sandi</label>
+            {{ form.password }}
+          </div>
+          <input type="hidden" name="next" value="{{ next }}">
+          <button class="btn btn-success login-submit" type="submit">
+            Masuk ke aplikasi <span aria-hidden="true">→</span>
+          </button>
+        </form>
+        <p class="login-help">Lupa kata sandi? <span>Hubungi Administrator.</span></p>
+      </div>
+      <div class="login-footer">Keuangan Kegiatan · Pesantren Imam Syafi'i</div>
+    </section>
+  </main>
 </body>
 </html>

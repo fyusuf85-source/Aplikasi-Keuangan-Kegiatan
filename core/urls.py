@@ -2,11 +2,22 @@ from django.contrib.auth.views import LogoutView
 from django.urls import path
 
 from . import views_pencairan as vpc
+from . import views_ringkasan as vrs
+from . import views_fitur as vf
 from . import views_rab as vr, views_uang_muka as vu, views_tutup as vt
 from . import views, views_dana as vd, views_kegiatan as vk, views_pengeluaran as vp, views_kontrol as vc, views_laporan as vl, views_lpj as vj, views_arsip as va
 
 urlpatterns = [
     path("", vk.dashboard, name="dashboard"),
+    path("tugas/", vrs.pusat_tugas, name="pusat_tugas"),
+    path("cari/", vrs.pencarian, name="pencarian"),
+    path("kalender/", vf.kalender_tenggat, name="kalender_tenggat"),
+    path("kegiatan/<int:pk>/favorit/", vf.favorit_ubah, name="favorit_ubah"),
+    path("harga-acuan/", vf.harga_acuan_list, name="harga_acuan_list"),
+    path("harga-acuan/baru/", vf.harga_acuan_form, name="harga_acuan_baru"),
+    path("harga-acuan/<int:pk>/ubah/", vf.harga_acuan_form, name="harga_acuan_ubah"),
+    path("laporan/<str:kode>/simpan-filter/", vf.filter_laporan_simpan, name="filter_laporan_simpan"),
+    path("filter-laporan/<int:pk>/hapus/", vf.filter_laporan_hapus, name="filter_laporan_hapus"),
     path("masuk/", views.MasukView.as_view(), name="login"),
     path("keluar/", LogoutView.as_view(), name="logout"),
     path("ganti-sandi/", views.GantiSandiView.as_view(), name="ganti_sandi"),

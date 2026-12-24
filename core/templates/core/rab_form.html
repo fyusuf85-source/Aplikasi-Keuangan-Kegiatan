@@ -54,6 +54,19 @@
 </div>
 {% endif %}
 
+{% if harga_acuan %}
+<div class="card mb-3" style="max-width:820px"><div class="card-body">
+  <label for="pilih-harga" class="form-label">Tambah item dari harga acuan</label>
+  <div class="d-flex flex-wrap gap-2">
+    <select id="pilih-harga" class="form-select" style="flex:1;min-width:180px">
+      <option value="">Pilih barang/jasa</option>
+      {% for h in harga_acuan %}<option value="{{ forloop.counter0 }}">{{ h.nama }} · {{ h.satuan }} · {{ h.tahun }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-outline-success" type="button" id="pakai-harga">Tambah item</button>
+  </div>
+  <div class="form-text">Harga disalin ke baris baru dan dapat disesuaikan sebelum disimpan.</div>
+</div></div>
+{% endif %}
 <form method="post" novalidate>
   {% csrf_token %}
   {{ formset.management_form }}
@@ -63,7 +76,7 @@
 
   <div class="card mb-3">
     <div class="table-responsive">
-      <table class="table align-middle mb-0">
+      <table class="table align-middle mb-0 rab-responsive">
         <thead class="table-light">
           <tr><th>Kategori</th><th>Seksi/bidang</th><th>Uraian kebutuhan</th><th>Volume</th><th>Satuan</th><th>Harga satuan (Rp)</th><th>Keterangan</th><th class="text-end">Jumlah</th><th></th></tr>
         </thead>
@@ -75,6 +88,7 @@
         </tfoot>
       </table>
     </div>
+    <div class="d-md-none px-3 py-2 fw-semibold">Subtotal rincian <span id="total-rab-mobile" class="float-end">Rp0</span></div>
     <div class="card-body border-top">
       <button type="button" class="btn btn-outline-success" id="tambah">+ Tambah baris</button>
     </div>
@@ -97,6 +111,7 @@
   <p class="small text-muted mt-2">Setelah disimpan, kembali ke halaman RAB lalu klik <strong>Ajukan untuk diperiksa</strong> jika sudah lengkap.</p>
 </form>
 
+{{ harga_acuan|json_script:"data-harga-acuan" }}
 <script>
 (function () {
   var badan = document.getElementById('badan');
@@ -114,6 +129,7 @@
       if (hapus && hapus.checked) { tr.classList.add('d-none'); } else { t += j; }
     });
     total.textContent = rp(t);
+    document.getElementById('total-rab-mobile').textContent = rp(t);
   }
   badan.addEventListener('input', hitung);
   badan.addEventListener('change', hitung);
@@ -124,6 +140,26 @@
     tf.value = i + 1;
     hitung();
   });
+  var pilihHarga = document.getElementById('pilih-harga');
+  if (pilihHarga) {
+    var harga = JSON.parse(document.getElementById('data-harga-acuan').textContent);
+    document.getElementById('pakai-harga').addEventListener('click', function () {
+      if (pilihHarga.value === '') return;
+      var h = harga[Number(pilihHarga.value)];
+      if (!h) return;
+      document.getElementById('tambah').click();
+      var baris = badan.lastElementChild;
+      ['kategori', 'uraian', 'satuan', 'harga_satuan', 'volume'].forEach(function (nama) {
+        var field = baris.querySelector('[name$="-' + nama + '"]');
+        if (field) field.value = ({
+          kategori: h.kategori_id, uraian: h.nama, satuan: h.satuan,
+          harga_satuan: h.harga, volume: 1
+        })[nama];
+      });
+      hitung();
+      pilihHarga.value = '';
+    });
+  }
   if (!badan.querySelector('tr.baris')) { document.getElementById('tambah').click(); }
   hitung();
 })();

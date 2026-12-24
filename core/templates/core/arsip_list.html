@@ -1,4 +1,5 @@
 {% extends "core/base.html" %}
+{% load static %}
 {% block judul %}Arsip Dokumen{% endblock %}
 {% block isi %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -30,7 +31,13 @@
           <td class="text-nowrap">{{ d.kegiatan.kode }}</td>
           <td>{{ d.get_jenis_display }}</td>
           <td>{% if d.tautan %}<a class="text-decoration-none" href="{{ d.tautan }}">{{ d.nomor_terkait|default:"lihat transaksi" }}</a>{% else %}{{ d.nomor_terkait|default:"—" }}{% endif %}</td>
-          <td><a href="{% url 'dokumen_unduh' d.pk %}" target="_blank" rel="noopener" class="text-decoration-none">{{ d.nama_asli }}</a></td>
+          <td>
+            {% if d.tipe == 'application/pdf' or d.tipe|slice:':6' == 'image/' %}
+            <a href="{% url 'dokumen_unduh' d.pk %}" data-tipe="{{ d.tipe }}" data-bs-toggle="modal" data-bs-target="#pratinjauDokumen" class="text-decoration-none">{{ d.nama_asli }}</a>
+            {% else %}
+            <a href="{% url 'dokumen_unduh' d.pk %}" target="_blank" rel="noopener" class="text-decoration-none">{{ d.nama_asli }}</a>
+            {% endif %}
+          </td>
           <td class="text-nowrap small text-muted">{{ d.ukuran|filesizeformat }}</td>
           <td>{{ d.pengunggah.nama_tampil }}</td>
           <td class="text-end">
@@ -46,4 +53,26 @@
   </div>
 </div>
 <div class="mt-3">{% include "core/_paging.html" %}</div>
+<div class="modal fade" id="pratinjauDokumen" tabindex="-1" aria-labelledby="judulPratinjau" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header"><h2 class="modal-title h5" id="judulPratinjau">Pratinjau dokumen</h2>
+      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
+    <div class="modal-body text-center" style="height:70vh;overflow:auto">
+      <p id="statusDokumen" class="text-muted" role="status"></p>
+      <img id="gambarDokumen" alt="Pratinjau gambar" class="img-fluid d-none">
+      <canvas id="halamanDokumen" class="d-none" aria-label="Halaman PDF"></canvas>
+    </div>
+    <div class="modal-footer">
+      <div id="kontrolPdf" class="d-none align-items-center gap-2 me-auto">
+        <button id="pdfSebelum" class="btn btn-sm btn-outline-secondary" type="button">‹</button>
+        <span id="nomorPdf" class="small"></span>
+        <button id="pdfSesudah" class="btn btn-sm btn-outline-secondary" type="button">›</button>
+      </div>
+      <a id="bukaDokumen" class="btn btn-outline-success" target="_blank" rel="noopener">Buka di tab baru</a>
+      <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button></div>
+  </div></div>
+</div>
+{% endblock %}
+{% block skrip %}
+<script type="module" src="{% static 'core/pratinjau.js' %}"></script>
 {% endblock %}

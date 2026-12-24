@@ -1,0 +1,19 @@
+{% extends "core/base.html" %}
+{% load tampilan %}
+{% block judul %}Harga Acuan{% endblock %}
+{% block isi %}
+<div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
+  <h1 class="h4">Harga Acuan</h1>
+  {% if kelola %}<a class="btn btn-success" href="{% url 'harga_acuan_baru' %}">+ Harga acuan</a>{% endif %}
+</div>
+<p class="text-muted">Referensi harga per satuan untuk penyusunan RAB. Isi berdasarkan data harga yang berlaku di lembaga.</p>
+<form method="get" class="d-flex gap-2 mb-3"><input class="form-control" name="q" value="{{ q }}" placeholder="Cari barang atau jasa"><button class="btn btn-outline-success">Cari</button></form>
+<div class="card"><div class="table-responsive"><table class="table mb-0">
+  <thead><tr><th>Barang/jasa</th><th>Kategori</th><th>Satuan</th><th>Harga</th><th>Tahun</th><th>Sumber</th><th>Status</th>{% if kelola %}<th></th>{% endif %}</tr></thead>
+  <tbody>{% for h in daftar %}<tr>
+    <td>{{ h.nama }}</td><td>{{ h.kategori.nama }}</td><td>{{ h.satuan }}</td><td class="text-nowrap">{{ h.harga|rupiah }}</td><td>{{ h.tahun }}</td><td>{{ h.sumber|default:"—" }}</td>
+    <td>{% if h.aktif %}<span class="badge text-bg-success">Aktif</span>{% else %}<span class="badge text-bg-secondary">Nonaktif</span>{% endif %}</td>
+    {% if kelola %}<td><a class="btn btn-sm btn-outline-success" href="{% url 'harga_acuan_ubah' h.pk %}">Ubah</a></td>{% endif %}
+  </tr>{% empty %}<tr><td colspan="8" class="text-muted text-center py-4">Belum ada harga acuan yang sesuai.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

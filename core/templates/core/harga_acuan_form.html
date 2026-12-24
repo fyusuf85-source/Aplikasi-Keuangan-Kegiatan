@@ -1,0 +1,13 @@
+{% extends "core/base.html" %}
+{% block judul %}Harga Acuan{% endblock %}
+{% block isi %}
+<a href="{% url 'harga_acuan_list' %}">← Harga acuan</a>
+<h1 class="h4 my-3">{% if obj %}Ubah{% else %}Tambah{% endif %} Harga Acuan</h1>
+<div class="card" style="max-width:720px"><div class="card-body">
+  <form method="post">{% csrf_token %}
+    {% include "core/_form_fields.html" %}
+    <button class="btn btn-success">Simpan</button>
+    <a class="btn btn-outline-secondary" href="{% url 'harga_acuan_list' %}">Batal</a>
+  </form>
+</div></div>
+{% endblock %}

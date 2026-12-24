@@ -1107,3 +1107,43 @@ class TutupBuku(models.Model):
 
     def __str__(self):
         return f"Tutup buku {self.tahun}"
+
+
+class FavoritKegiatan(models.Model):
+    pengguna = models.ForeignKey(Pengguna, on_delete=models.CASCADE, related_name="favorit_kegiatan")
+    kegiatan = models.ForeignKey(Kegiatan, on_delete=models.CASCADE, related_name="favorit")
+    dibuat = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["pengguna", "kegiatan"], name="favorit_pengguna_kegiatan")]
+        ordering = ["-dibuat"]
+
+
+class HargaAcuan(models.Model):
+    kategori = models.ForeignKey(KategoriBelanja, on_delete=models.PROTECT, related_name="harga_acuan")
+    nama = models.CharField("Nama barang/jasa", max_length=200)
+    satuan = models.CharField("Satuan", max_length=40)
+    harga = models.BigIntegerField("Harga per satuan (Rp)", validators=[MinValueValidator(0)])
+    tahun = models.PositiveSmallIntegerField("Tahun acuan", validators=[MinValueValidator(1900), MaxValueValidator(9998)])
+    sumber = models.CharField("Sumber harga/catatan", max_length=250, blank=True)
+    aktif = models.BooleanField("Aktif", default=True)
+    diubah = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-tahun", "nama"]
+
+    def __str__(self):
+        return f"{self.nama} · {self.tahun}"
+
+
+class FilterLaporanTersimpan(models.Model):
+    pengguna = models.ForeignKey(Pengguna, on_delete=models.CASCADE, related_name="filter_laporan")
+    jenis = models.CharField(max_length=50)
+    nama = models.CharField("Nama filter", max_length=100)
+    parameter = models.JSONField(default=dict)
+    dibuat = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-dibuat"]
+        constraints = [models.UniqueConstraint(fields=["pengguna", "jenis", "nama"],
+                                               name="filter_pengguna_jenis_nama")]

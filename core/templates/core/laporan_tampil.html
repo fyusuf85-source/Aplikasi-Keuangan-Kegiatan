@@ -47,6 +47,16 @@
   <div class="form-text mt-2">Filter yang berlaku untuk laporan ini: {{ info.filter }}.</div>
 </form>
 
+<form method="post" action="{% url 'filter_laporan_simpan' kode %}" class="card card-body mb-3">
+  {% csrf_token %}
+  <label for="nama-filter" class="form-label">Simpan filter yang sedang diterapkan</label>
+  <div class="d-flex gap-2">
+    <input id="nama-filter" name="nama" class="form-control" maxlength="100" placeholder="Misalnya Rekap bulanan" required>
+    <input type="hidden" name="query" value="{{ qs }}">
+    <button class="btn btn-outline-success" type="submit">Simpan</button>
+  </div>
+</form>
+
 <div class="alert alert-light border py-2 small">{{ ringkas }} · <strong>{{ jumlah }}</strong> baris</div>
 
 <div class="card">

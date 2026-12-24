@@ -28,7 +28,9 @@ def _jenis(request, kode):
 
 @izin_required("lihat_laporan")
 def laporan_index(request):
-    return render(request, "core/laporan_index.html", {"jenis": jenis_tersedia(request.user)})
+    from .views_fitur import filter_tersimpan
+    return render(request, "core/laporan_index.html", {
+        "jenis": jenis_tersedia(request.user), "filter_tersimpan": filter_tersimpan(request.user)})
 
 
 @izin_required("lihat_laporan")

@@ -36,3 +36,23 @@ WARNA_STATUS = {
 @register.filter
 def warna(status):
     return WARNA_STATUS.get(str(status), "secondary")
+
+
+@register.filter
+def nama_halaman(nama):
+    kelompok = {
+        "dashboard": "Beranda", "pusat_tugas": "Pusat Tugas", "pencarian": "Pencarian",
+        "kegiatan": "Kegiatan", "rab": "RAB", "pendanaan": "Sumber Dana",
+        "penerimaan": "Penerimaan", "pengeluaran": "Pengeluaran",
+        "pencairan": "Pencairan Dana", "uang_muka": "Uang Muka",
+        "kontrol_kegiatan": "Kontrol Anggaran", "lpj": "LPJ",
+        "laporan": "Laporan", "kas": "Kas & Mutasi", "arsip": "Arsip Dokumen",
+        "notifikasi": "Notifikasi", "tutup_buku": "Tutup Buku", "master": "Data Master",
+        "template": "Template RAB", "pengguna": "Pengguna", "hak_akses": "Hak Akses",
+        "audit_list": "Log Aktivitas", "panduan": "Panduan", "ganti_sandi": "Ganti Kata Sandi",
+    }
+    nama = str(nama or "")
+    for awalan in sorted(kelompok, key=len, reverse=True):
+        if nama == awalan or nama.startswith(awalan + "_"):
+            return kelompok[awalan]
+    return nama.replace("_", " ").title() or "Halaman kerja"

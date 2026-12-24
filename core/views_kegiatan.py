@@ -83,10 +83,20 @@ def dashboard(request):
         "kegiatan_terbaru": keg.select_related("jenis", "ketua")[:5],
         "tugas": tugas_pengguna(user),
         "kontrol": kontrol_semua(keg.filter(status=Kegiatan.Status.AKTIF).select_related("ketua"))[:8],
-        "arus": arus_bulanan(keg),
+        "arus": arus_bulanan(keg, tahun=tahun if tahun and 1900 <= tahun <= 9998 else None),
         "kategori": pengeluaran_per_kategori(keg),
         "tampil_master": "kelola_master" in izin,
     }
+    from .dashboard_data import saldo_dana_kegiatan, tenggat_terdekat
+    konteks.update({
+        "hari_ini": timezone.localdate(),
+        "saldo_dana": saldo_dana_kegiatan(keg, konteks["total_penerimaan"]),
+        "tenggat": tenggat_terdekat(keg),
+        "favorit": keg.filter(favorit__pengguna=user).order_by("-tanggal_mulai")[:5],
+        "ada_arus": any(konteks["arus"]["penerimaan"]) or any(konteks["arus"]["pengeluaran"]),
+        "arus_baris": list(zip(konteks["arus"]["label"], konteks["arus"]["penerimaan"],
+                               konteks["arus"]["pengeluaran"])),
+    })
     if "kelola_master" in izin:
         konteks.update({
             "jml_sumber": SumberDana.objects.filter(aktif=True).count(),
@@ -106,6 +116,9 @@ def kegiatan_list(request):
     tahun = _int_atau_none(request.GET.get("tahun"))
     status = request.GET.get("status", "")
     jenis = _int_atau_none(request.GET.get("jenis"))
+    favorit = request.GET.get("favorit") == "1"
+    if favorit:
+        qs = qs.filter(favorit__pengguna=request.user)
     if q:
         qs = qs.filter(Q(nama__icontains=q) | Q(kode__icontains=q) | Q(lokasi__icontains=q))
     if tahun:
@@ -115,11 +128,13 @@ def kegiatan_list(request):
     if jenis:
         qs = qs.filter(jenis_id=jenis)
     halaman, qs_str = _halaman(request, qs)
+    favorit_ids = set(request.user.favorit_kegiatan.values_list("kegiatan_id", flat=True))
     for k in halaman:
         k.rab_terakhir = next(iter(k.rab_list.all()), None)
+        k.is_favorit = k.pk in favorit_ids
     return render(request, "core/kegiatan_list.html", {
         "halaman": halaman, "qs": qs_str, "q": q, "f_tahun": tahun,
-        "f_status": status, "f_jenis": jenis,
+        "f_status": status, "f_jenis": jenis, "f_favorit": favorit,
         "daftar_tahun": kegiatan_qs(request.user).order_by("-tahun_anggaran")
                         .values_list("tahun_anggaran", flat=True).distinct(),
         "daftar_status": Kegiatan.Status.choices,
@@ -157,6 +172,7 @@ def kegiatan_detail(request, pk):
     ada_berjalan = any(r.status in RAB.STATUS_BERJALAN for r in daftar_rab)
     return render(request, "core/kegiatan_detail.html", {
         "k": k,
+        "is_favorit": request.user.favorit_kegiatan.filter(kegiatan=k).exists(),
         "daftar_rab": daftar_rab,
         "panitia": k.panitia.select_related("pengguna"),
         "riwayat": k.riwayat_persetujuan.all()[:30],
@@ -307,12 +323,17 @@ def rab_ubah(request, pk):
     for s in SATUAN_UMUM:
         if s not in satuan:
             satuan.append(s)
+    from .models import HargaAcuan
+    harga_acuan = list(HargaAcuan.objects.filter(aktif=True, kategori__aktif=True)
+                       .exclude(kategori__kode="K99")
+                       .values("kategori_id", "nama", "satuan", "harga", "tahun"))
     return render(request, "core/rab_form.html", {
         "rab": rab, "k": rab.kegiatan, "formset": formset,
         "form_catatan": form_catatan, "daftar_satuan": satuan,
         "sumber_salin": rab_sumber_salinan(request.user, rab.kegiatan),
         "template_rab": TemplateRAB.objects.prefetch_related("items"),
         "daftar_seksi": _daftar_seksi(rab.kegiatan),
+        "harga_acuan": harga_acuan,
     })
 
 

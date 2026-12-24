@@ -1,173 +1,163 @@
 {% extends "core/base.html" %}
-{% load tampilan %}
+{% load tampilan static %}
 {% block judul %}Beranda{% endblock %}
 {% block isi %}
-<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
-  <div>
-    <h1 class="h4 mb-1">Selamat datang, {{ request.user.nama_tampil }}</h1>
-    <div class="text-muted">Anda masuk sebagai <strong>{{ request.user.get_peran_display }}</strong>.</div>
-  </div>
-  <form method="get" class="d-flex gap-2">
-    <select class="form-select form-select-sm" name="tahun" onchange="this.form.submit()">
-      <option value="">Semua tahun anggaran</option>
-      {% for t in daftar_tahun %}<option value="{{ t }}" {% if t == f_tahun %}selected{% endif %}>{{ t }}</option>{% endfor %}
-    </select>
-  </form>
-</div>
+<div class="finance-dashboard">
+  <svg class="dash-symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="dash-budget" viewBox="0 0 24 24"><path d="M5 3h14v18H5z M8 8h8 M8 12h8 M8 16h4"/></symbol>
+    <symbol id="dash-in" viewBox="0 0 24 24"><path d="M12 3v12 M7 10l5 5 5-5 M4 16v5h16v-5"/></symbol>
+    <symbol id="dash-out" viewBox="0 0 24 24"><path d="M12 16V4 M7 9l5-5 5 5 M4 17v4h16v-4"/></symbol>
+    <symbol id="dash-wallet" viewBox="0 0 24 24"><path d="M4 6h15v14H4z M4 6l13-3v3 M15 11h6v5h-6z"/></symbol>
+    <symbol id="dash-calendar" viewBox="0 0 24 24"><path d="M4 6h16v15H4z M4 10h16 M8 3v6 M16 3v6"/></symbol>
+    <symbol id="dash-task" viewBox="0 0 24 24"><path d="M5 4h14v17H5z M8 10l2 2 5-5 M8 16h8"/></symbol>
+    <symbol id="dash-star" viewBox="0 0 24 24"><path d="M12 3l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></symbol>
+  </svg>
 
-<div class="row g-3 mb-4">
-  <div class="col-6 col-lg-3"><div class="card kartu-angka"><div class="card-body">
-    <div class="text-muted small">Total kegiatan</div><div class="fs-3 fw-semibold">{{ jml_kegiatan }}</div></div></div></div>
-  <div class="col-6 col-lg-3"><div class="card kartu-angka"><div class="card-body">
-    <div class="text-muted small">Kegiatan aktif</div><div class="fs-3 fw-semibold">{{ jml_aktif }}</div></div></div></div>
-  <div class="col-6 col-lg-3"><div class="card kartu-angka"><div class="card-body">
-    <div class="text-muted small">Kegiatan selesai</div><div class="fs-3 fw-semibold">{{ jml_selesai }}</div></div></div></div>
-  <div class="col-6 col-lg-3"><div class="card kartu-angka"><div class="card-body">
-    <div class="text-muted small">RAB sedang diproses</div><div class="fs-3 fw-semibold">{{ jml_rab_proses }}</div></div></div></div>
-  <div class="col-12 col-lg-4"><div class="card kartu-angka"><div class="card-body">
-    <div class="text-muted small">Total anggaran disetujui (RAB berlaku)</div><div class="fs-4 fw-semibold">{{ anggaran_disetujui|rupiah }}</div></div></div></div>
-  <div class="col-12 col-lg-4"><div class="card kartu-angka"><div class="card-body">
-    <div class="text-muted small">Total penerimaan dana (terverifikasi)</div><div class="fs-4 fw-semibold">{{ total_penerimaan|rupiah }}</div></div></div></div>
-  <div class="col-12 col-lg-4"><div class="card kartu-angka"><div class="card-body">
-    <div class="text-muted small">Penerimaan menunggu verifikasi</div><div class="fs-4 fw-semibold">{{ penerimaan_menunggu }}</div></div></div></div>
-  <div class="col-12 col-lg-4"><div class="card kartu-angka"><div class="card-body">
-    <div class="text-muted small">Total pengeluaran (terverifikasi)</div><div class="fs-4 fw-semibold">{{ total_pengeluaran|rupiah }}</div></div></div></div>
-  <div class="col-12 col-lg-4"><div class="card kartu-angka"><div class="card-body">
-    <div class="text-muted small">LPJ sedang diproses</div><div class="fs-4 fw-semibold">{{ jml_lpj_proses }}</div></div></div></div>
-  <div class="col-12 col-lg-4"><div class="card kartu-angka"><div class="card-body">
-    <div class="text-muted small">Pengeluaran dalam proses</div><div class="fs-4 fw-semibold">{{ pengeluaran_menunggu }}</div></div></div></div>
-</div>
+  <header class="dash-hero">
+    <div class="dash-hero-copy">
+      <div class="dash-date"><svg class="dash-icon"><use href="#dash-calendar"/></svg> {{ hari_ini|date:"l, d F Y" }}</div>
+      <h1>Selamat datang, {{ request.user.nama_tampil }}</h1>
+      <p>Ringkasan keuangan kegiatan <span>·</span> {{ request.user.get_peran_display }}</p>
+    </div>
+    <div class="dash-hero-actions">
+      <form method="get" class="dash-year">
+        <label for="tahun-beranda">Tahun anggaran</label>
+        <select id="tahun-beranda" class="form-select" name="tahun" onchange="this.form.submit()">
+          <option value="">Semua tahun</option>
+          {% for t in daftar_tahun %}<option value="{{ t }}" {% if t == f_tahun %}selected{% endif %}>{{ t }}</option>{% endfor %}
+        </select>
+        <noscript><button class="btn btn-light mt-2">Terapkan</button></noscript>
+      </form>
+      {% if 'kelola_kegiatan' in izin_saya %}
+        <a class="dash-quick" href="{% url 'kegiatan_baru' %}">+ Kegiatan baru</a>
+      {% elif 'lihat_laporan' in izin_saya %}
+        <a class="dash-quick" href="{% url 'laporan_index' %}">Lihat laporan →</a>
+      {% else %}
+        <a class="dash-quick" href="{% url 'pusat_tugas' %}">Pusat tugas →</a>
+      {% endif %}
+    </div>
+  </header>
 
-<div class="row g-3 mb-4">
-  <div class="col-lg-7">
-    <div class="card h-100">
-      <div class="card-header fw-semibold">Pengendalian anggaran kegiatan aktif</div>
-      <ul class="list-group list-group-flush">
-        {% for x in kontrol %}
-          <li class="list-group-item">
-            <div class="d-flex justify-content-between gap-2">
-              <a href="{% url 'kontrol_kegiatan' x.k.pk %}" class="fw-semibold text-decoration-none">{{ x.k.kode }} · {{ x.k.nama }}</a>
-              <span class="small {% if x.level == 'danger' %}text-danger fw-semibold{% elif x.level == 'warning' %}text-warning-emphasis fw-semibold{% else %}text-muted{% endif %}">{{ x.persen }}%</span>
-            </div>
-            <div class="progress my-1" style="height:10px"><div class="progress-bar {% if x.level == 'danger' %}bg-danger{% elif x.level == 'warning' %}bg-warning{% else %}bg-success{% endif %}" style="width:{% if x.persen > 100 %}100{% else %}{{ x.persen }}{% endif %}%"></div></div>
-            <div class="small text-muted">{{ x.realisasi|rupiah }} dari {{ x.anggaran|rupiah }}</div>
-          </li>
-        {% empty %}
-          <li class="list-group-item text-muted">Belum ada kegiatan aktif dengan RAB yang disetujui.</li>
-        {% endfor %}
-      </ul>
-    </div>
+  <div class="dash-section-title"><div><span class="dash-eyebrow">Ringkasan</span><h2>Posisi keuangan</h2></div>
+    <span class="dash-period">{% if f_tahun %}Tahun {{ f_tahun }}{% else %}Semua tahun{% endif %}</span></div>
+  <div class="dash-kpis">
+    <article class="dash-kpi">
+      <div class="dash-kpi-top"><span class="dash-kpi-icon emerald"><svg class="dash-icon"><use href="#dash-budget"/></svg></span></div>
+      <div class="dash-kpi-label">Anggaran disetujui</div>
+      <div class="dash-kpi-value">{{ anggaran_disetujui|rupiah }}</div>
+      <div class="dash-kpi-note">RAB yang berlaku</div>
+    </article>
+    <article class="dash-kpi">
+      <div class="dash-kpi-top"><span class="dash-kpi-icon blue"><svg class="dash-icon"><use href="#dash-in"/></svg></span>
+        <span class="dash-spark"><canvas id="sparkMasuk" aria-hidden="true"></canvas></span></div>
+      <div class="dash-kpi-label">Penerimaan dana</div>
+      <div class="dash-kpi-value">{{ total_penerimaan|rupiah }}</div>
+      <div class="dash-kpi-note">Terverifikasi</div>
+    </article>
+    <article class="dash-kpi">
+      <div class="dash-kpi-top"><span class="dash-kpi-icon amber"><svg class="dash-icon"><use href="#dash-out"/></svg></span>
+        <span class="dash-spark"><canvas id="sparkKeluar" aria-hidden="true"></canvas></span></div>
+      <div class="dash-kpi-label">Pengeluaran</div>
+      <div class="dash-kpi-value">{{ total_pengeluaran|rupiah }}</div>
+      <div class="dash-kpi-note">Terverifikasi</div>
+    </article>
+    <article class="dash-kpi">
+      <div class="dash-kpi-top"><span class="dash-kpi-icon teal"><svg class="dash-icon"><use href="#dash-wallet"/></svg></span></div>
+      <div class="dash-kpi-label">Sisa dana kegiatan</div>
+      <div class="dash-kpi-value {% if saldo_dana < 0 %}text-danger{% endif %}">{{ saldo_dana|rupiah }}</div>
+      <div class="dash-kpi-note">Setelah alokasi dan tindak lanjut LPJ</div>
+    </article>
   </div>
-  <div class="col-lg-5">
-    <div class="card h-100">
-      <div class="card-header fw-semibold">Penerimaan &amp; pengeluaran 6 bulan terakhir</div>
-      <div class="card-body"><div style="position:relative;height:240px"><canvas id="grafikArus" role="img" aria-label="Grafik penerimaan dan pengeluaran per bulan"></canvas></div></div>
-    </div>
-  </div>
-</div>
 
-<div class="row g-3 mb-4">
-  <div class="col-lg-6 col-12">
-    <div class="card h-100">
-      <div class="card-header fw-semibold">Komposisi pengeluaran per kategori</div>
-      <div class="card-body"><div style="position:relative;height:300px"><canvas id="grafikKategori" role="img" aria-label="Grafik komposisi pengeluaran per kategori"></canvas></div></div>
-    </div>
+  <div class="dash-main-grid">
+    <section class="dash-panel dash-chart-panel">
+      <div class="dash-panel-head"><div><span class="dash-eyebrow">Arus dana</span><h2>Penerimaan &amp; pengeluaran</h2></div>
+        <span class="dash-period">{% if f_tahun %}12 bulan{% else %}6 bulan terakhir{% endif %}</span></div>
+      {% if ada_arus %}
+      <div class="dash-chart"><canvas id="grafikArus" role="img" aria-label="Grafik arus dana bulanan"></canvas></div>
+      {% else %}<div class="dash-empty">Belum ada arus dana terverifikasi pada periode grafik ini.</div>{% endif %}
+      <details class="dash-data"><summary>Lihat data bulanan</summary>
+        <div class="table-responsive"><table class="table table-sm">
+          <thead><tr><th>Bulan</th><th>Penerimaan</th><th>Pengeluaran</th></tr></thead>
+          <tbody>{% for bulan, masuk, keluar in arus_baris %}<tr><td>{{ bulan }}</td><td>{{ masuk|rupiah }}</td><td>{{ keluar|rupiah }}</td></tr>{% endfor %}</tbody>
+        </table></div>
+      </details>
+    </section>
+    <section class="dash-panel">
+      <div class="dash-panel-head"><div><span class="dash-eyebrow">Pekerjaan</span><h2>Perlu tindakan</h2></div>
+        <span class="dash-count"><svg class="dash-icon"><use href="#dash-task"/></svg> {{ tugas|length }}</span></div>
+      <div class="dash-list">
+        {% for t in tugas|slice:":5" %}
+        <a class="dash-list-item" href="{{ t.url }}"><span><strong>{{ t.judul }}</strong><small>{{ t.sub }}</small><span class="dash-task-label">{{ t.ket }}</span></span><span class="dash-arrow">›</span></a>
+        {% empty %}<p class="dash-empty">Tidak ada pekerjaan yang menunggu tindakan Anda.</p>{% endfor %}
+      </div>
+      <a class="dash-panel-link" href="{% url 'pusat_tugas' %}">Buka Pusat Tugas <span>→</span></a>
+    </section>
   </div>
-</div>
 
-<div class="row g-3 mb-4">
-  <div class="col-lg-7">
-    <div class="card h-100">
-      <div class="card-header fw-semibold">Menunggu tindakan Anda</div>
-      <ul class="list-group list-group-flush">
-        {% for t in tugas %}
-          <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
-            <div>
-              <a href="{{ t.url }}" class="fw-semibold text-decoration-none">{{ t.judul }}</a>
-              <div class="small text-muted">{{ t.sub }}</div>
-            </div>
-            <span class="badge text-bg-{{ t.status|warna }}">{{ t.ket }}</span>
-          </li>
-        {% empty %}
-          <li class="list-group-item text-muted">Tidak ada yang perlu Anda tindak lanjuti saat ini.</li>
-        {% endfor %}
-      </ul>
+  <section class="dash-panel dash-budget">
+    <div class="dash-panel-head"><div><span class="dash-eyebrow">Pemantauan</span><h2>Realisasi anggaran kegiatan</h2></div>
+      <a class="dash-text-link" href="{% url 'kegiatan_list' %}">Daftar kegiatan →</a></div>
+    <div class="dash-budget-list">
+      {% for x in kontrol %}
+      <div class="dash-budget-item">
+        <div class="dash-budget-line"><a href="{% url 'kontrol_kegiatan' x.k.pk %}">{{ x.k.nama }}</a>
+          <strong class="{% if x.level == 'danger' %}text-danger{% elif x.level == 'warning' %}text-warning-emphasis{% endif %}">{{ x.persen }}%</strong></div>
+        <div class="dash-progress" role="progressbar" aria-label="Realisasi {{ x.k.nama }}" aria-valuenow="{% if x.persen > 100 %}100{% else %}{{ x.persen }}{% endif %}" aria-valuetext="{{ x.persen }}%" aria-valuemin="0" aria-valuemax="100">
+          <span class="{% if x.level == 'danger' %}danger{% elif x.level == 'warning' %}warning{% endif %}" style="width:{% if x.persen > 100 %}100{% else %}{{ x.persen }}{% endif %}%"></span>
+        </div>
+        <small>{{ x.realisasi|rupiah }} dari {{ x.anggaran|rupiah }}</small>
+      </div>
+      {% empty %}<p class="dash-empty">Belum ada kegiatan aktif dengan RAB berlaku.</p>{% endfor %}
     </div>
-  </div>
-  <div class="col-lg-5">
-    <div class="card h-100">
-      <div class="card-header fw-semibold">Kegiatan terbaru</div>
-      <ul class="list-group list-group-flush">
+  </section>
+
+  <div class="dash-bottom-grid">
+    <section class="dash-panel">
+      <div class="dash-panel-head"><div><span class="dash-eyebrow">Aktivitas</span><h2>Kegiatan terbaru</h2></div></div>
+      <div class="dash-list">
         {% for k in kegiatan_terbaru %}
-          <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
-            <div>
-              <a href="{% url 'kegiatan_detail' k.pk %}" class="text-decoration-none fw-semibold">{{ k.nama }}</a>
-              <div class="small text-muted">{{ k.kode }} · {{ k.tanggal_mulai|date:"d-m-Y" }}</div>
-            </div>
-            <span class="badge text-bg-{{ k.status|warna }}">{{ k.get_status_display }}</span>
-          </li>
-        {% empty %}
-          <li class="list-group-item text-muted">Belum ada kegiatan.</li>
-        {% endfor %}
-      </ul>
-    </div>
+        <a class="dash-list-item" href="{% url 'kegiatan_detail' k.pk %}"><span><strong>{{ k.nama }}</strong><small>{{ k.kode }} · {{ k.tanggal_mulai|date:"d M Y" }}</small></span>
+          <span class="badge text-bg-{{ k.status|warna }}">{{ k.get_status_display }}</span></a>
+        {% empty %}<p class="dash-empty">Belum ada kegiatan.</p>{% endfor %}
+      </div>
+    </section>
+    <section class="dash-panel">
+      <div class="dash-panel-head"><div><span class="dash-eyebrow">Kalender</span><h2>Tenggat terdekat</h2></div></div>
+      <div class="dash-list">
+        {% for t in tenggat %}
+        <a class="dash-list-item" href="{{ t.url }}"><span><strong>{{ t.judul }}</strong><small>{{ t.tanggal|date:"d M Y" }} · {{ t.jenis }}</small></span>
+          {% if t.terlambat %}<span class="badge text-bg-danger">Terlambat</span>{% endif %}</a>
+        {% empty %}<p class="dash-empty">Tidak ada tenggat dalam 30 hari ke depan.</p>{% endfor %}
+      </div>
+      <a class="dash-panel-link" href="{% url 'kalender_tenggat' %}">Buka kalender <span>→</span></a>
+    </section>
+    <section class="dash-panel">
+      <div class="dash-panel-head"><div><span class="dash-eyebrow">Akses cepat</span><h2>Kegiatan favorit</h2></div>
+        <svg class="dash-icon dash-star-icon"><use href="#dash-star"/></svg></div>
+      <div class="dash-list">
+        {% for k in favorit %}
+        <a class="dash-list-item" href="{% url 'kegiatan_detail' k.pk %}"><span><strong>{{ k.nama }}</strong><small>{{ k.kode }}</small></span><span class="dash-arrow">›</span></a>
+        {% empty %}<p class="dash-empty">Tambahkan favorit dari halaman detail kegiatan.</p>{% endfor %}
+      </div>
+      <a class="dash-panel-link" href="{% url 'kegiatan_list' %}?favorit=1">Semua favorit <span>→</span></a>
+    </section>
   </div>
-</div>
-
-{% if tampil_master %}
-<div class="row g-3 mb-4">
-  <div class="col-6 col-lg-3"><div class="card"><div class="card-body py-2">
-    <div class="text-muted small">Sumber dana aktif</div><div class="fs-5 fw-semibold">{{ jml_sumber }}</div></div></div></div>
-  <div class="col-6 col-lg-3"><div class="card"><div class="card-body py-2">
-    <div class="text-muted small">Kategori belanja aktif</div><div class="fs-5 fw-semibold">{{ jml_kategori }}</div></div></div></div>
-  <div class="col-6 col-lg-3"><div class="card"><div class="card-body py-2">
-    <div class="text-muted small">Kas &amp; rekening aktif</div><div class="fs-5 fw-semibold">{{ jml_kas }}</div></div></div></div>
-  <div class="col-6 col-lg-3"><div class="card"><div class="card-body py-2">
-    <div class="text-muted small">Pengguna aktif</div><div class="fs-5 fw-semibold">{{ jml_pengguna }}</div></div></div></div>
-</div>
-{% endif %}
-
-<div class="card">
-  <div class="card-header fw-semibold">Status pembangunan aplikasi</div>
-  <ul class="list-group list-group-flush">
-    <li class="list-group-item">✅ Tahap 1 — Fondasi: login, pengguna &amp; peran, hak akses, data master, log aktivitas</li>
-    <li class="list-group-item">✅ Tahap 2 — Kegiatan, RAB (versi revisi), alur pemeriksaan &amp; persetujuan, notifikasi</li>
-    <li class="list-group-item">✅ Tahap 3 — Sumber dana per kegiatan, penerimaan &amp; bukti, kas/rekening, transfer, rekonsiliasi</li>
-    <li class="list-group-item">✅ Tahap 4 — Pengeluaran (termasuk gabungan), alokasi, verifikasi, persetujuan Pimpinan</li>
-    <li class="list-group-item">✅ Tahap 5 — Pengendalian anggaran, peringatan 80%/100%, grafik</li>
-    <li class="list-group-item">✅ Tahap 6A — Laporan (9 jenis), filter, ekspor PDF &amp; Excel</li>
-    <li class="list-group-item">✅ Tahap 6B — LPJ, tindak lanjut sisa dana, arsip dokumen, kop &amp; logo</li>
-    <li class="list-group-item text-muted">⏳ Tahap 7–8 — Pengujian akhir, pencadangan, pemasangan di server</li>
-  </ul>
+  <details class="dash-panel dash-extra">
+    <summary>Rincian tambahan</summary>
+    <div class="dash-extra-body">
+      <p class="text-muted">Kegiatan {{ jml_kegiatan }} · Aktif {{ jml_aktif }} · Selesai {{ jml_selesai }} · RAB diproses {{ jml_rab_proses }}</p>
+      <p class="text-muted">Penerimaan menunggu {{ penerimaan_menunggu }} · Pengeluaran diproses {{ pengeluaran_menunggu }} · LPJ diproses {{ jml_lpj_proses }}</p>
+      {% if tampil_master %}<p class="text-muted">Data master aktif · Sumber {{ jml_sumber }} · Kategori {{ jml_kategori }} · Kas {{ jml_kas }} · Pengguna {{ jml_pengguna }}</p>{% endif %}
+      {% if kategori.label %}<h3 class="h6">Pengeluaran per kategori</h3><div class="dash-category-chart"><canvas id="grafikKategori" role="img" aria-label="Komposisi pengeluaran"></canvas></div>{% endif %}
+    </div>
+  </details>
 </div>
 {% endblock %}
 {% block skrip %}
+<link rel="stylesheet" href="{% static 'core/dashboard.css' %}">
 {{ arus|json_script:"data-arus" }}
 {{ kategori|json_script:"data-kategori" }}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script>
-(function () {
-  if (typeof Chart === "undefined") return;
-  var d = JSON.parse(document.getElementById("data-arus").textContent);
-  var rp = function (v) { return "Rp" + Number(v).toLocaleString("id-ID"); };
-  new Chart(document.getElementById("grafikArus"), {
-    type: "bar",
-    data: { labels: d.label, datasets: [
-      { label: "Penerimaan", data: d.penerimaan, backgroundColor: "#15803d" },
-      { label: "Pengeluaran", data: d.pengeluaran, backgroundColor: "#d97706" } ] },
-    options: { maintainAspectRatio: false,
-      plugins: { tooltip: { callbacks: { label: function (c) { return c.dataset.label + ": " + rp(c.parsed.y); } } } },
-      scales: { y: { beginAtZero: true, ticks: { callback: function (v) { return Number(v).toLocaleString("id-ID"); } } } } }
-  });
-  var k = JSON.parse(document.getElementById("data-kategori").textContent);
-  if (k.label.length) {
-    new Chart(document.getElementById("grafikKategori"), {
-      type: "doughnut",
-      data: { labels: k.label, datasets: [{ data: k.nilai,
-        backgroundColor: ["#14532d","#16a34a","#22c55e","#4ade80","#86efac","#dcfce7","#fecaca"] }] },
-      options: { maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }
-    });
-  }
-})();
-</script>
+<script src="{% static 'core/vendor/chart.umd.min.js' %}"></script>
+<script src="{% static 'core/dashboard.js' %}"></script>
 {% endblock %}

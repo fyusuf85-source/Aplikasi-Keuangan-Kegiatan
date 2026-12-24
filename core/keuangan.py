@@ -251,33 +251,51 @@ def ringkasan_kegiatan(kegiatan):
 
 def kontrol_semua(kegiatan_qs):
     """Serapan anggaran semua kegiatan aktif berRAB, tertinggi lebih dulu."""
+    kegiatan = list(kegiatan_qs)
+    ids = [k.pk for k in kegiatan]
+    if not ids:
+        return []
+    # Ambil versi berlaku dan jumlah transaksi sekaligus untuk seluruh kegiatan.
+    rab_per_kegiatan = {}
+    for kid, rid in RAB.objects.filter(
+            kegiatan_id__in=ids, status=RAB.Status.DISETUJUI
+    ).order_by("kegiatan_id", "-versi").values_list("kegiatan_id", "pk"):
+        rab_per_kegiatan.setdefault(kid, rid)
+    anggaran = dict(RABItem.objects.filter(rab_id__in=rab_per_kegiatan.values())
+                    .values("rab_id").annotate(s=Sum("jumlah")).values_list("rab_id", "s"))
+    realisasi = dict(Pengeluaran.objects.filter(
+        kegiatan_id__in=ids, status=Pengeluaran.Status.TERVERIFIKASI
+    ).values("kegiatan_id").annotate(s=Sum("nominal")).values_list("kegiatan_id", "s"))
     hasil = []
-    for k in kegiatan_qs:
-        ang = sum(anggaran_kategori(k).values())
+    for k in kegiatan:
+        ang = anggaran.get(rab_per_kegiatan.get(k.pk), 0) or 0
         if ang <= 0:
             continue
-        real = sum(Pengeluaran.objects.filter(
-            kegiatan=k, status=Pengeluaran.Status.TERVERIFIKASI).values_list("nominal", flat=True))
+        real = realisasi.get(k.pk, 0) or 0
         hasil.append({"k": k, "anggaran": ang, "realisasi": real,
                       "persen": round(real * 100 / ang), "level": level_serapan(real, ang)})
     hasil.sort(key=lambda x: -x["persen"])
     return hasil
 
 
-def arus_bulanan(kegiatan_qs, jumlah_bulan=6):
+def arus_bulanan(kegiatan_qs, jumlah_bulan=6, tahun=None):
     """Penerimaan vs pengeluaran terverifikasi per bulan untuk beberapa bulan terakhir."""
     from django.db.models.functions import TruncMonth
     from django.utils import timezone
-    hari_ini = timezone.localdate()
-    bulan = []
-    y, m = hari_ini.year, hari_ini.month
-    for _ in range(jumlah_bulan):
-        bulan.append((y, m))
-        m -= 1
-        if m == 0:
-            y, m = y - 1, 12
-    bulan.reverse()
-    awal = hari_ini.replace(year=bulan[0][0], month=bulan[0][1], day=1)
+    from datetime import date
+    if tahun:
+        bulan = [(tahun, m) for m in range(1, 13)]
+    else:
+        hari_ini = timezone.localdate()
+        bulan = []
+        y, m = hari_ini.year, hari_ini.month
+        for _ in range(jumlah_bulan):
+            bulan.append((y, m))
+            m -= 1
+            if m == 0:
+                y, m = y - 1, 12
+        bulan.reverse()
+    awal = date(bulan[0][0], bulan[0][1], 1)
 
     def per_bulan(model, status):
         d = {}

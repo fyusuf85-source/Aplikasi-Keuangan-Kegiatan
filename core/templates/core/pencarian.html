@@ -1,0 +1,26 @@
+{% extends "core/base.html" %}
+{% load tampilan %}
+{% block judul %}Pencarian{% endblock %}
+{% block isi %}
+<div class="section-eyebrow mb-1">Ruang Keuangan</div>
+<h1 class="h4 mb-3">Pencarian</h1>
+<form method="get" class="card card-body mb-3">
+  <label class="form-label" for="q">Nama atau kode kegiatan, nomor bukti</label>
+  <div class="d-flex gap-2"><input class="form-control" id="q" name="q" value="{{ q }}" maxlength="100" required><button class="btn btn-success">Cari</button></div>
+</form>
+{% if q %}
+<p class="text-muted small">Maksimal 20 hasil per kelompok.</p>
+<div class="card mb-3"><div class="card-header fw-semibold">Kegiatan</div><ul class="list-group list-group-flush">
+  {% for k in kegiatan %}<li class="list-group-item"><a href="{% url 'kegiatan_detail' k.pk %}">{{ k.kode }} · {{ k.nama }}</a></li>
+  {% empty %}<li class="list-group-item text-muted">Tidak ditemukan.</li>{% endfor %}
+</ul></div>
+<div class="card mb-3"><div class="card-header fw-semibold">RAB</div><ul class="list-group list-group-flush">
+  {% for r in rab %}<li class="list-group-item"><a href="{% url 'rab_detail' r.pk %}">{{ r.kegiatan.nama }} · v{{ r.versi }}</a><div class="small text-muted">{{ r.get_status_display }}</div></li>
+  {% empty %}<li class="list-group-item text-muted">Tidak ditemukan.</li>{% endfor %}
+</ul></div>
+<div class="card mb-3"><div class="card-header fw-semibold">Pengeluaran</div><ul class="list-group list-group-flush">
+  {% for p in pengeluaran %}<li class="list-group-item"><a href="{% url 'pengeluaran_detail' p.pk %}">{{ p.nomor_bukti }} · {{ p.kegiatan.nama }}</a><div class="small text-muted">{{ p.nominal|rupiah }}</div></li>
+  {% empty %}<li class="list-group-item text-muted">Tidak ditemukan.</li>{% endfor %}
+</ul></div>
+{% endif %}
+{% endblock %}

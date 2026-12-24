@@ -3,6 +3,21 @@
 {% block isi %}
 <h1 class="h4 mb-1">Laporan Keuangan</h1>
 <p class="text-muted">Pilih jenis laporan. Setiap laporan dapat difilter, dipratinjau, lalu diunduh sebagai PDF atau Excel. Data dibatasi sesuai kegiatan yang boleh Anda akses.</p>
+{% if filter_tersimpan %}
+<div class="card mb-3">
+  <div class="card-header fw-semibold">Filter tersimpan saya</div>
+  <ul class="list-group list-group-flush">
+    {% for f in filter_tersimpan %}
+    <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+      <a href="{{ f.url }}">{{ f.obj.nama }}</a>
+      <form method="post" action="{% url 'filter_laporan_hapus' f.obj.pk %}" onsubmit="return confirm('Hapus filter tersimpan ini?');">
+        {% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Hapus</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
 <div class="row g-3">
   {% for kode, j in jenis.items %}
   <div class="col-md-6 col-xl-4">

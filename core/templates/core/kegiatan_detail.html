@@ -10,15 +10,10 @@
     <span class="badge text-bg-{{ k.status|warna }}">{{ k.get_status_display }}</span>
     {% if k.terkunci %}<span class="badge text-bg-dark">Terkunci</span>{% endif %}
   </div>
-  <div class="d-flex flex-wrap gap-2">
-    <a class="btn btn-outline-success" href="{% url 'pendanaan' k.pk %}">Sumber Dana</a>
-    <a class="btn btn-outline-success" href="{% url 'penerimaan_list' k.pk %}">Penerimaan</a>
-    <a class="btn btn-outline-success" href="{% url 'pengeluaran_list' k.pk %}">Pengeluaran</a>
-    <a class="btn btn-outline-primary" href="{% url 'kontrol_kegiatan' k.pk %}">Kontrol Anggaran</a>
-    <a class="btn btn-outline-primary" href="{% url 'pencairan_list' k.pk %}">Pencairan Dana</a>
-    <a class="btn btn-outline-primary" href="{% url 'uang_muka_list' k.pk %}">Uang Muka</a>
-    <a class="btn btn-outline-dark" href="{% url 'lpj_detail' k.pk %}">LPJ</a>
-    <a class="btn btn-outline-secondary" href="{% url 'arsip_list' %}?kegiatan={{ k.pk }}">Dokumen</a>
+  <div class="action-links">
+    <form method="post" action="{% url 'favorit_ubah' k.pk %}">{% csrf_token %}
+      <button class="btn btn-outline-success" type="submit">{% if is_favorit %}★ Hapus dari favorit{% else %}☆ Tambah ke favorit{% endif %}</button>
+    </form>
     {% if bisa_kelola %}<a class="btn btn-outline-primary" href="{% url 'kegiatan_ubah' k.pk %}">Ubah Kegiatan</a>{% endif %}
     {% if bisa_buat_rab %}
       <form method="post" action="{% url 'rab_buat' k.pk %}" {% if not pertama_kali %}onsubmit="return confirm('Buat versi RAB baru sebagai salinan versi terakhir?');"{% endif %}>
@@ -28,6 +23,17 @@
     {% endif %}
   </div>
 </div>
+
+<nav class="activity-nav mb-3" aria-label="Menu kegiatan">
+  <a href="{% url 'pendanaan' k.pk %}">Sumber Dana</a>
+  <a href="{% url 'penerimaan_list' k.pk %}">Penerimaan</a>
+  <a href="{% url 'pengeluaran_list' k.pk %}">Pengeluaran</a>
+  <a href="{% url 'kontrol_kegiatan' k.pk %}">Kontrol Anggaran</a>
+  <a href="{% url 'pencairan_list' k.pk %}">Pencairan Dana</a>
+  <a href="{% url 'uang_muka_list' k.pk %}">Uang Muka</a>
+  <a href="{% url 'lpj_detail' k.pk %}">LPJ</a>
+  <a href="{% url 'arsip_list' %}?kegiatan={{ k.pk }}">Dokumen</a>
+</nav>
 
 <div class="row g-3">
   <div class="col-lg-6">

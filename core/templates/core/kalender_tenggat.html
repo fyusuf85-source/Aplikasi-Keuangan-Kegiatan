@@ -1,0 +1,33 @@
+{% extends "core/base.html" %}
+{% block judul %}Kalender Tenggat{% endblock %}
+{% block isi %}
+<div class="section-eyebrow mb-1">Operasional</div>
+<h1 class="h4">Kalender Tenggat</h1>
+<p class="text-muted">Akhir kegiatan dan batas laporan uang muka yang masih perlu ditindaklanjuti.</p>
+<div class="card">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <strong>{{ judul }}</strong>
+    <div class="d-flex gap-2">
+      {% if sebelum %}<a class="btn btn-sm btn-outline-success" href="{{ sebelum }}">‹ Sebelumnya</a>{% endif %}
+      <a class="btn btn-sm btn-outline-secondary" href="{{ hari_ini }}">Hari ini</a>
+      {% if sesudah %}<a class="btn btn-sm btn-outline-success" href="{{ sesudah }}">Berikutnya ›</a>{% endif %}
+    </div>
+  </div>
+  <div class="calendar-grid">
+    <div class="calendar-weekday">Sen</div><div class="calendar-weekday">Sel</div><div class="calendar-weekday">Rab</div>
+    <div class="calendar-weekday">Kam</div><div class="calendar-weekday">Jum</div><div class="calendar-weekday">Sab</div><div class="calendar-weekday">Min</div>
+    {% for pekan in minggu %}{% for h in pekan %}
+    <div class="calendar-day {% if not h.aktif %}calendar-outside{% endif %} {% if h.hari_ini %}calendar-today{% endif %}">
+      <strong>{{ h.tanggal|date:"j" }}</strong>
+      {% for a in h.acara %}<a class="calendar-event {% if a.terlambat %}calendar-late{% endif %}" href="{{ a.url }}"><small>{{ a.jenis }}</small>{{ a.judul }}</a>{% endfor %}
+    </div>
+    {% endfor %}{% endfor %}
+  </div>
+  <div class="d-md-none p-3">
+    {% if not ada_acara %}<p class="text-muted mb-0">Tidak ada tenggat pada bulan ini.</p>{% endif %}
+    {% for pekan in minggu %}{% for h in pekan %}{% if h.aktif %}{% for a in h.acara %}
+      <div class="border-bottom py-2"><a href="{{ a.url }}">{{ h.tanggal|date:"d-m-Y" }} · {{ a.judul }}</a><div class="small {% if a.terlambat %}text-danger{% else %}text-muted{% endif %}">{{ a.jenis }}{% if a.terlambat %} · Terlambat{% endif %}</div></div>
+    {% endfor %}{% endif %}{% endfor %}{% endfor %}
+  </div>
+</div>
+{% endblock %}
